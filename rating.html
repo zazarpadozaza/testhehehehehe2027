@@ -228,9 +228,17 @@ function process(src) {
 }
 
 async function getJSON(query) {
-  const r = await fetch(API + query);
-  const d = await r.json();
-  if (!d.ok) throw new Error('bad response');
+  let r;
+  try { r = await fetch(API + query); }
+  catch (e) { throw new Error('нет доступа к /exec (проверь Who has access: Anyone)'); }
+  const text = await r.text();
+  let d;
+  try { d = JSON.parse(text); }
+  catch (e) {
+    const plain = new DOMParser().parseFromString(text, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+    throw new Error('скрипт вернул не данные (' + r.status + '): ' + plain.slice(0, 160));
+  }
+  if (!d.ok) throw new Error(String(d.error || 'скрипт вернул ошибку'));
   return d;
 }
 
@@ -262,6 +270,7 @@ async function refresh() {
   busy = true;
   try {
     const d = await getJSON('?action=rating&t=' + Date.now());
+    if (!Array.isArray(d.list)) throw new Error('в деплое старый doGet: замени его и сделай New version');
     players = d.list;
     render();
     first = false;
@@ -269,7 +278,7 @@ async function refresh() {
     $('status').textContent = players.length ? 'обновлено в ' + t : 'пока никого нет';
     loadPhotos();
   } catch (e) {
-    $('status').textContent = first ? 'не загрузилось, пробую ещё…' : 'нет связи, пробую ещё…';
+    $('status').textContent = (players.length ? 'не обновляется: ' : 'не загрузилось: ') + e.message;
   }
   busy = false;
   if (!document.hidden) timer = setTimeout(refresh, LIST_EVERY);
@@ -281,6 +290,12 @@ for (let i = 0; i < 12; i++) {
   s.style.cssText = `left:${Math.random() * 95}%;top:${Math.random() * 95}%;animation-delay:-${Math.random() * 2.6}s`;
   document.body.append(s);
 }
+// список, который бот передал в ссылке
+try {
+  const data = JSON.parse(new URLSearchParams(location.search).get('d'));
+  players = data.map(r => ({ name: String(r[0]), place: r[1], points: r[2], inv: r[3], eff: r[4], games: r[5] }));
+  render();
+} catch (e) {}
 refresh();
 </script>
 </body>
