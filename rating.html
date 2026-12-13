@@ -69,6 +69,27 @@ h1{font:400 15px Georgia,'Times New Roman',serif;letter-spacing:8px;color:#e9c46
 .first .name{font-size:21px}.first .pts{font-size:26px}.first .letter{font-size:96px}
 .changed .pts{color:#d4361f;transition:color .3s}
 
+/* пыль: из-за неё краски блеклые; по тапу слетает, и фото светлеет примерно на 12% */
+.pic{filter:sepia(.42) contrast(.98) saturate(.66) brightness(.87)}
+.clean .pic{filter:sepia(.42) contrast(1.06) saturate(.8) brightness(.96);transition:filter .9s ease-out}
+.dust{position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 17% 21%,#efe3c8cc 0 1px,transparent 2.2px),
+    radial-gradient(circle at 63% 14%,#efe3c8bb 0 1.2px,transparent 2.4px),
+    radial-gradient(circle at 82% 47%,#efe3c8cc 0 1px,transparent 2px),
+    radial-gradient(circle at 36% 62%,#efe3c8aa 0 1.3px,transparent 2.5px),
+    radial-gradient(circle at 74% 81%,#efe3c8cc 0 1px,transparent 2.2px),
+    radial-gradient(circle at 24% 88%,#efe3c8bb 0 1.2px,transparent 2.3px),
+    radial-gradient(ellipse at 30% 40%,#e2d4b433,transparent 55%),
+    linear-gradient(#d8c9a822,#cdbb9633),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .88 0 0 0 0 .82 0 0 0 0 .7 0 0 0 .9 -.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/110px 110px}
+.clean .dust{opacity:0;transform:translate(10px,-22px) scale(1.06);transition:opacity .9s ease-out,transform .9s ease-out}
+.shake{animation:shake .38s ease-out}
+@keyframes shake{0%,100%{transform:none}20%{transform:rotate(-1.6deg) translateX(-3px)}40%{transform:rotate(1.3deg) translateX(3px)}60%{transform:rotate(-.9deg) translateX(-1px)}80%{transform:rotate(.5deg)}}
+.mote{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#e4d6b6;pointer-events:none;z-index:3;opacity:0;animation:mote 1.2s ease-out forwards}
+.mote.puff{background:radial-gradient(circle,#eadcbcbb,#eadcbc00 70%)}
+@keyframes mote{0%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--sc,1))}}
+
 /* золото, серебро, бронза */
 .p1,.p2,.p3{--fw:7px}
 .first .card{--fw:9px}
@@ -136,6 +157,7 @@ const LOCAL_PHOTOS = {
 const localKey = n => String(n).trim().toLowerCase();
 const LOCAL = new Map(Object.entries(LOCAL_PHOTOS).map(([k, v]) => [localKey(k), v]));
 
+const cleaned = new Set();  // у кого пыль уже сдули
 const slots = new Map();   // ник -> элемент в сетке
 const photos = new Map();  // ник -> { src, at }
 let players = [], opened = null, first = true;
@@ -146,7 +168,7 @@ function buildCard() {
   photo.append(el('div', 'letter'), img, el('div', 'badge'));
   const cap = el('div', 'cap');
   cap.append(el('div', 'name'), el('div', 'pts'));
-  face.append(photo, cap);
+  face.append(photo, cap, el('div', 'dust'));
   card.append(face);
   return card;
 }
@@ -163,6 +185,7 @@ function fill(card, p) {
   if (p.place >= 1 && p.place <= 3) card.classList.add('p' + p.place);
   card.classList.remove('w0', 'w1', 'w2', 'w3');
   card.classList.add('w' + hashOf(p.name) % 4);
+  card.classList.toggle('clean', cleaned.has(p.name));
   q('.name').textContent = p.name;
   q('.pts').textContent = p.points;
   q('.badge').textContent = p.place || '•';
@@ -221,9 +244,31 @@ function showBig() {
     $('info').append(line);
   });
 }
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+function blowDust(card) {
+  const face = card.firstChild;
+  face.classList.remove('shake'); void face.offsetWidth; face.classList.add('shake');
+  for (let i = 0; i < 34; i++) {
+    const m = el('i', 'mote' + (i < 8 ? ' puff' : ''));
+    const s = i < 8 ? rnd(16, 30) : rnd(1.5, 4);
+    m.style.cssText = `--x:${rnd(6, 92)}%;--y:${rnd(8, 92)}%;--s:${s}px;--dx:${rnd(-50, 90)}px;--dy:${rnd(-110, -25)}px;--sc:${i < 8 ? rnd(1.6, 2.4) : rnd(.6, 1.2)};animation-delay:${rnd(0, .25)}s`;
+    m.onanimationend = () => m.remove();
+    card.append(m);
+  }
+}
 function open(name) {
   opened = name; $('big').hidden = false; showBig();
   try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+  if (!cleaned.has(name)) setTimeout(() => {
+    cleaned.add(name);
+    const big = $('bigCard').firstChild;
+    if (opened === name && big && big.dataset.name === name) {
+      big.classList.add('clean'); blowDust(big);
+      try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
+    }
+    const g = slots.get(name); if (g) g.firstChild.classList.add('clean');
+  }, 500);
 }
 function close() { opened = null; $('big').hidden = true; $('bigCard').textContent = ''; }
 $('close').onclick = close;
