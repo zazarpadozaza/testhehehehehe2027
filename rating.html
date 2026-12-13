@@ -73,6 +73,7 @@ h1{font-size:15px;letter-spacing:7px;color:#ffc20e;text-shadow:0 0 10px #ffc20e9
 <h1>РЕЙТИНГ</h1>
 <div id="status">загрузка…</div>
 <div id="grid"></div>
+<div id="ver" style="margin-top:26px;font-size:11px;color:#fff5"></div>
 <div id="big" hidden><div id="bigCard"></div><div id="info"></div><button id="close">закрыть</button></div>
 
 <script>
@@ -86,6 +87,7 @@ if (tg) {
   try { tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); } catch (e) {}
 }
 const $ = id => document.getElementById(id);
+$('ver').textContent = 'версия 4 · скрипт ' + API.split('/s/')[1].slice(0, 9);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -229,8 +231,13 @@ function process(src) {
 
 async function getJSON(query) {
   let r;
-  try { r = await fetch(API + query); }
-  catch (e) { throw new Error('нет доступа к /exec (проверь Who has access: Anyone)'); }
+  for (let attempt = 1; !r; attempt++) {
+    try { r = await fetch(API + query, { cache: 'no-store' }); }
+    catch (e) {
+      if (attempt >= 3) throw new Error('нет связи со скриптом (' + e.message + ')');
+      await new Promise(done => setTimeout(done, 1500 * attempt));
+    }
+  }
   const text = await r.text();
   let d;
   try { d = JSON.parse(text); }
@@ -272,6 +279,7 @@ async function refresh() {
     const d = await getJSON('?action=rating&t=' + Date.now());
     if (!Array.isArray(d.list)) throw new Error('в деплое старый doGet: замени его и сделай New version');
     players = d.list;
+    try { localStorage.setItem('rating', JSON.stringify(players)); } catch (e) {}
     render();
     first = false;
     const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -296,6 +304,11 @@ try {
   players = data.map(r => ({ name: String(r[0]), place: r[1], points: r[2], inv: r[3], eff: r[4], games: r[5] }));
   render();
 } catch (e) {}
+// если бот не передал список, показываем последний удачный
+if (!players.length) try {
+  players = JSON.parse(localStorage.getItem('rating')) || [];
+  render();
+} catch (e) { players = []; }
 refresh();
 </script>
 </body>
