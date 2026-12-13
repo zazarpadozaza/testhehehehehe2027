@@ -29,7 +29,7 @@ h1{font-size:15px;letter-spacing:7px;color:#ffc20e;text-shadow:0 0 10px #ffc20e9
 .face>*{position:absolute;pointer-events:none}
 /* фон: пиксельный узор на canvas */
 .bg{inset:0;width:100%;height:100%;image-rendering:pixelated}
-.pic{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:contrast(1.08) saturate(1.15) drop-shadow(0 0 7px #000);
+.pic{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;filter:contrast(1.08) saturate(1.15);
  transform:translate(var(--px,0px),var(--py,0px)) scale(1.06)}
 .letter{inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;text-shadow:0 0 22px #fff}
 .holo{inset:0;mix-blend-mode:color-dodge;opacity:.2;
@@ -291,75 +291,47 @@ function tilt(card) {
   card.addEventListener('pointermove', e => { if (card.hasPointerCapture(e.pointerId)) move(e); });
 }
 
-// вырезает белый фон: только то, что соединено с краем картинки.
-// возвращает долю убранных пикселей
-function cutWhite(data, w, h) {
-  const n = w * h, gone = new Uint8Array(n), stack = [];
-  const isBg = i => {
-    const o = i * 4, r = data[o], g = data[o + 1], b = data[o + 2], lo = Math.min(r, g, b);
-    return data[o + 3] < 16 || (lo > 225 && Math.max(r, g, b) - lo < 24);
-  };
-  const push = i => { if (!gone[i] && isBg(i)) { gone[i] = 1; stack.push(i); } };
-  for (let x = 0; x < w; x++) { push(x); push(n - w + x); }
-  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
-  let count = 0;
+// убираем белый фон: заливка от верхнего/бокового края + мягкий край без белой каймы
+const CUT_WHITE = true;   // выключить: false
+const WHITE_HI = 242;     // светлее этого у края = точно фон
+const WHITE_LO = 205;     // между LO и HI край плавно исчезает (подбирай под свои портреты)
+function cutWhite(c) {
+  if (!CUT_WHITE) return;
+  const W = c.width, H = c.height, ctx = c.getContext('2d');
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  // уже есть прозрачность в углах: портрет вырезан, не трогаем
+  if (d[3] < 250 || d[(W - 1) * 4 + 3] < 250) return;
+  const lum = i => Math.min(d[i], d[i + 1], d[i + 2]);
+  const bg = new Uint8Array(W * H), stack = [];
+  const seed = (x, y) => { const k = y * W + x; if (!bg[k] && lum(k * 4) >= WHITE_LO) { bg[k] = 1; stack.push(k); } };
+  for (let x = 0; x < W; x++) seed(x, 0);                       // снизу не сеем: там может быть белая одежда
+  for (let y = 0; y < H; y++) { seed(0, y); seed(W - 1, y); }
   while (stack.length) {
-    const i = stack.pop(), x = i % w;
-    count++;
-    if (x > 0) push(i - 1);
-    if (x < w - 1) push(i + 1);
-    if (i >= w) push(i - w);
-    if (i < n - w) push(i + w);
+    const k = stack.pop(), x = k % W, y = (k / W) | 0;
+    if (x > 0) seed(x - 1, y);
+    if (x < W - 1) seed(x + 1, y);
+    if (y > 0) seed(x, y - 1);
+    if (y < H - 1) seed(x, y + 1);
   }
-  for (let i = 0; i < n; i++) if (gone[i]) data[i * 4 + 3] = 0;
-  // смягчаем светлую кайму по краю
-  for (let pass = 0; pass < 2; pass++) {
-    const edge = [];
-    for (let i = 0; i < n; i++) {
-      if (gone[i]) continue;
-      const x = i % w;
-      if ((x > 0 && gone[i - 1]) || (x < w - 1 && gone[i + 1]) || (i >= w && gone[i - w]) || (i < n - w && gone[i + w])) edge.push(i);
-    }
-    edge.forEach(i => {
-      const o = i * 4, lo = Math.min(data[o], data[o + 1], data[o + 2]);
-      if (lo > 180) { data[o + 3] = Math.min(data[o + 3], Math.round((255 - lo) / 75 * 255)); gone[i] = 1; }
-    });
+  for (let k = 0; k < W * H; k++) {
+    if (!bg[k]) continue;
+    const i = k * 4, l = lum(i);
+    const a = Math.max(0, Math.min(1, (WHITE_HI - l) / (WHITE_HI - WHITE_LO)));
+    if (a > 0) for (let j = 0; j < 3; j++) d[i + j] = Math.max(0, Math.min(255, (d[i + j] - 255 * (1 - a)) / a));
+    d[i + 3] = Math.round(a * 255);
   }
-  return count / n;
+  ctx.putImageData(img, 0, 0);
 }
 
-// вырезаем фон и вписываем персонажа в карточку 5:7
+// обрезка под карточку 5:7 и уменьшение, прозрачность сохраняется
 function process(src) {
   return new Promise(resolve => {
     const im = new Image();
     im.onload = () => {
-      try {
-        const scale = Math.min(1, 900 / Math.max(im.width, im.height));
-        const w = Math.max(1, Math.round(im.width * scale)), h = Math.max(1, Math.round(im.height * scale));
-        const a = document.createElement('canvas'); a.width = w; a.height = h;
-        const actx = a.getContext('2d');
-        actx.drawImage(im, 0, 0, w, h);
-        const px = actx.getImageData(0, 0, w, h);
-        const removed = cutWhite(px.data, w, h);
-        actx.putImageData(px, 0, 0);
-
-        const W = 500, H = 700, c = document.createElement('canvas'); c.width = W; c.height = H;
-        const ctx = c.getContext('2d');
-        let x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px.data[(y * w + x) * 4 + 3] > 40) {
-          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        }
-        if (removed > .04 && x1 >= 0) {
-          // вырезанный персонаж: крупно, стоит на нижнем краю
-          const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(W * .96 / bw, H * .86 / bh);
-          ctx.drawImage(a, x0, y0, bw, bh, (W - bw * k) / 2, H - bh * k, bw * k, bh * k);
-        } else {
-          // фон не белый: как раньше, заполняем всю карточку
-          const k = Math.max(W / w, H / h);
-          ctx.drawImage(a, (W - w * k) / 2, (H - h * k) * .2, w * k, h * k);
-        }
-        resolve(c.toDataURL('image/png'));
-      } catch (e) { resolve(src); }
+      const W = 500, H = 700, k = Math.max(W / im.width, H / im.height);
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      c.getContext('2d').drawImage(im, (W - im.width * k) / 2, (H - im.height * k) * .2, im.width * k, im.height * k);
+      try { cutWhite(c); resolve(c.toDataURL('image/png')); } catch (e) { resolve(src); }
     };
     im.onerror = () => resolve('');
     im.src = src;
