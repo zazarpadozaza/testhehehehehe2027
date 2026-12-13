@@ -296,7 +296,7 @@ function wakeFly(f) { if (fly === f && f.asleep) { f.asleep = false; f.t = perfo
 function knock(c, dir) { // dir: 1 летит вправо, -1 влево
   stopFly();
   const w = c.offsetWidth, h = c.offsetHeight, now = performance.now();
-  const f = { c, W: arena.clientWidth, H: arena.clientHeight, w, h, S: .62, k: 1,
+  const f = { c, W: arena.clientWidth, H: arena.clientHeight, w, h, S: .92, k: 1,
     x: c.offsetLeft + w / 2, y: c.offsetTop + h / 2, vx: dir * 1000, vy: -(380 + Math.random() * 180), a: 0, va: dir * 16,
     sq: 0, sqv: 6, axis: 'x', held: null, t: now, t0: now, hitAt: 0, raf: 0, asleep: false, ex: 0, ey: 0, rr: 40 };
   // размеры «тела» с учётом поворота — от них считаются стены, пол и потолок
