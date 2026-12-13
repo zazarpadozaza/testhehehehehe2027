@@ -158,6 +158,8 @@ const localKey = n => String(n).trim().toLowerCase();
 const LOCAL = new Map(Object.entries(LOCAL_PHOTOS).map(([k, v]) => [localKey(k), v]));
 
 const cleaned = new Set();  // у кого пыль уже сдули
+// пыль лежит только на двух последних карточках списка (по порядку на странице, не по номеру места)
+const isDusty = name => { const i = players.findIndex(x => x.name === name); return i >= 0 && i >= players.length - 2; };
 const slots = new Map();   // ник -> элемент в сетке
 const photos = new Map();  // ник -> { src, at }
 let players = [], opened = null, first = true;
@@ -185,7 +187,7 @@ function fill(card, p) {
   if (p.place >= 1 && p.place <= 3) card.classList.add('p' + p.place);
   card.classList.remove('w0', 'w1', 'w2', 'w3');
   card.classList.add('w' + hashOf(p.name) % 4);
-  card.classList.toggle('clean', cleaned.has(p.name));
+  card.classList.toggle('clean', cleaned.has(p.name) || !isDusty(p.name));
   q('.name').textContent = p.name;
   q('.pts').textContent = p.points;
   q('.badge').textContent = p.place || '•';
@@ -260,7 +262,7 @@ function blowDust(card) {
 function open(name) {
   opened = name; $('big').hidden = false; showBig();
   try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
-  if (!cleaned.has(name)) setTimeout(() => {
+  if (isDusty(name) && !cleaned.has(name)) setTimeout(() => {
     cleaned.add(name);
     const big = $('bigCard').firstChild;
     if (opened === name && big && big.dataset.name === name) {
