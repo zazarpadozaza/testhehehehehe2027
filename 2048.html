@@ -6,15 +6,16 @@
 <title>2048</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root{--c1:255,194,14;--c2:232,122,176;--c3:139,47,201;--c4:232,149,74;--c5:194,91,208}
 html,body{overscroll-behavior:none}
 body{margin:0;padding:18px 16px 28px;background:#000;color:#fff;text-align:center;font-family:system-ui,sans-serif;overflow-x:hidden;-webkit-user-select:none;user-select:none}
 #logo{width:240px;max-width:75%;margin:4px auto 16px;display:block;filter:drop-shadow(0 0 8px #fff9)}
 #top{display:flex;gap:10px;max-width:330px;margin:0 auto 16px}
 .st{flex:1;border:2px solid #fff;padding:6px 4px 8px;box-sizing:border-box}
 .st small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
-.st b{font-size:24px;color:#ffc20e;text-shadow:0 0 10px #ffc20e99}
+.st b{font-size:24px;color:rgb(var(--c1));text-shadow:0 0 10px rgba(var(--c1),0.60)}
 #box{position:relative;max-width:330px;margin:auto}
-#box:before{content:'';position:absolute;inset:-3px;border-radius:14px;background:conic-gradient(from var(--a,0rad),#ffc20e,#e87ab0,#8b2fc9,#e8954a,#ffc20e);filter:blur(8px)}
+#box:before{content:'';position:absolute;inset:-3px;border-radius:14px;background:conic-gradient(from var(--a,0rad),rgb(var(--c1)),rgb(var(--c2)),rgb(var(--c3)),rgb(var(--c4)),rgb(var(--c1)));filter:blur(8px)}
 #board{position:relative;width:100%;aspect-ratio:1;background:#000;border-radius:14px;touch-action:none;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff33}
 .cell{position:absolute;border-radius:10px;background:#ffffff0d}
 .tile{position:absolute;left:0;top:0;font-weight:800;text-shadow:0 0 10px #000,0 0 4px #000;transition:transform .11s ease-out;will-change:transform}
@@ -24,10 +25,10 @@ body{margin:0;padding:18px 16px 28px;background:#000;color:#fff;text-align:cente
 .mrg i{animation:pop2 .2s ease-out}
 @keyframes pop{from{transform:scale(.2);opacity:0}}
 @keyframes pop2{50%{transform:scale(1.22)}}
-#over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000c;font-size:26px;font-weight:700;color:#ffc20e;text-shadow:0 0 10px #ffc20e99;z-index:3}
+#over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000c;font-size:26px;font-weight:700;color:rgb(var(--c1));text-shadow:0 0 10px rgba(var(--c1),0.60);z-index:3}
 #over.on{display:flex;animation:pop .5s cubic-bezier(.2,2,.4,1)}
 button{width:100%;max-width:330px;box-sizing:border-box;font:600 18px system-ui,sans-serif;background:#000;color:#fff;border:4px solid #fff;padding:12px;text-transform:uppercase;display:block;margin:16px auto 0}
-button:active{color:#ffc20e;border-color:#ffc20e}
+button:active{color:rgb(var(--c1));border-color:rgb(var(--c1))}
 .s{position:fixed;width:14px;height:14px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);animation:tw 2.4s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:.9;transform:scale(1)}}
 
@@ -35,20 +36,20 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 .tel{background:#ff4d4d26;border-top:2px solid #ff4d4d;border-bottom:2px solid #ff4d4d;box-sizing:border-box;animation:tel .22s steps(2) infinite}
 @keyframes tel{50%{opacity:.35}}
 .gun{border-radius:50%;box-sizing:border-box;border:3px solid #fff;
- background:radial-gradient(circle,#fff 0 16%,#ffc20e 17% 38%,#e87ab0 39% 60%,#8b2fc9 61%);
- box-shadow:0 0 14px #e87ab0,0 0 4px #fff;transition:transform .3s cubic-bezier(.2,1.5,.4,1)}
+ background:radial-gradient(circle,#fff 0 16%,rgb(var(--c1)) 17% 38%,rgb(var(--c2)) 39% 60%,rgb(var(--c3)) 61%);
+ box-shadow:0 0 14px rgb(var(--c2)),0 0 4px #fff;transition:transform .3s cubic-bezier(.2,1.5,.4,1)}
 .gun.charge{animation:chg .16s ease-in-out infinite alternate}
-@keyframes chg{to{filter:brightness(1.6);box-shadow:0 0 26px #ffc20e,0 0 6px #fff}}
-.beam{background:linear-gradient(#fff0,#fff 28%,#fff 72%,#fff0);box-shadow:0 0 18px 6px #ffc20eaa,0 0 42px 14px #e87ab066;animation:beam .42s ease-out forwards}
+@keyframes chg{to{filter:brightness(1.6);box-shadow:0 0 26px rgb(var(--c1)),0 0 6px #fff}}
+.beam{background:linear-gradient(#fff0,#fff 28%,#fff 72%,#fff0);box-shadow:0 0 18px 6px rgba(var(--c1),0.67),0 0 42px 14px rgba(var(--c2),0.40);animation:beam .42s ease-out forwards}
 @keyframes beam{0%{transform:scaleY(0);opacity:1}18%{transform:scaleY(1)}100%{transform:scaleY(.08);opacity:0}}
 .tile.zap{opacity:0;transition:opacity .3s,transform .11s}
-.toast{left:0;right:0;top:8px;text-align:center;font:700 14px system-ui,sans-serif;color:#ffc20e;text-shadow:0 0 8px #000,0 0 10px #ffc20e99;animation:tst 2.6s ease-out forwards}
+.toast{left:0;right:0;top:8px;text-align:center;font:700 14px system-ui,sans-serif;color:rgb(var(--c1));text-shadow:0 0 8px #000,0 0 10px rgba(var(--c1),0.60);animation:tst 2.6s ease-out forwards}
 @keyframes tst{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 
 .thief{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
 .thief img{display:block;width:100%;height:100%;transform-origin:50% 100%;animation:hop .2s ease-in-out infinite alternate}
 @keyframes hop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-9px) rotate(6deg)}}
-.boom{position:fixed;z-index:51;pointer-events:none;font:900 22px system-ui,sans-serif;color:#ffc20e;text-shadow:0 0 8px #000,0 0 12px #e87ab0;white-space:nowrap}
+.boom{position:fixed;z-index:51;pointer-events:none;font:900 22px system-ui,sans-serif;color:rgb(var(--c1));text-shadow:0 0 8px #000,0 0 12px rgb(var(--c2));white-space:nowrap}
 .thief .dizzy{position:absolute;left:50%;top:-14px;display:none;font-style:normal;font-size:22px;animation:spin .6s linear infinite}
 .thief.stun .dizzy{display:block}
 .thief.stun img{animation:none}
@@ -62,7 +63,7 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 .bot.wait .spr{animation:idle .9s ease-in-out infinite alternate}
 @keyframes idle{from{transform:rotate(-3deg)}to{transform:rotate(3deg) scaleY(.96)}}
 .bot.stun .spr{animation:none}
-.thief .carry{position:absolute;left:50%;bottom:100%;width:26px;height:26px;margin:0 0 -2px -13px;border-radius:6px;background:#8a6a0a;border:2px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:800 15px system-ui,sans-serif;font-style:normal;animation:carry .22s ease-in-out infinite alternate}
+.thief .carry{position:absolute;left:50%;bottom:100%;width:26px;height:26px;margin:0 0 -2px -13px;border-radius:6px;background:linear-gradient(rgba(var(--c1),.55),rgba(var(--c1),.55)) #000;border:2px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:800 15px system-ui,sans-serif;font-style:normal;animation:carry .22s ease-in-out infinite alternate}
 .thief.bot .dizzy{top:-40px}
 @keyframes carry{to{transform:translateY(-4px) rotate(7deg)}}
 .thief .loot{position:absolute;left:50%;top:34%;margin:0;transition:none;animation:none}
@@ -70,27 +71,27 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 #rating{position:fixed;inset:0;z-index:60;background:#000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 28px;box-sizing:border-box;text-align:center}
 #rating.on{display:block}
 .rbox{max-width:330px;margin:0 auto}
-#rating h2{margin:6px 0 14px;font-size:30px;letter-spacing:.1em;text-transform:uppercase;color:#ffc20e;text-shadow:0 0 12px #ffc20e99}
+#rating h2{margin:6px 0 14px;font-size:30px;letter-spacing:.1em;text-transform:uppercase;color:rgb(var(--c1));text-shadow:0 0 12px rgba(var(--c1),0.60)}
 #rme{border:2px solid #fff;padding:8px 6px;margin-bottom:14px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
-#rme b{color:#ffc20e;text-shadow:0 0 8px #ffc20e99}
+#rme b{color:rgb(var(--c1));text-shadow:0 0 8px rgba(var(--c1),0.60)}
 #rlist{border:2px solid #fff;text-align:left}
 .row{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:2px solid #ffffff22;font-size:17px}
 .row:last-child{border-bottom:0}
 .row .n{min-width:28px;font-weight:800;opacity:.6}
 .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .sc{font-weight:800;color:#ffc20e}
-.row.me{background:#ffc20e22}
-.row.r1 .n{color:#ffc20e;opacity:1;text-shadow:0 0 8px #ffc20e99}
-.row.r2 .n{color:#e87ab0;opacity:1;text-shadow:0 0 8px #e87ab099}
-.row.r3 .n{color:#c25bd0;opacity:1;text-shadow:0 0 8px #c25bd099}
+.row .sc{font-weight:800;color:rgb(var(--c1))}
+.row.me{background:rgba(var(--c1),0.13)}
+.row.r1 .n{color:rgb(var(--c1));opacity:1;text-shadow:0 0 8px rgba(var(--c1),0.60)}
+.row.r2 .n{color:rgb(var(--c2));opacity:1;text-shadow:0 0 8px rgba(var(--c2),0.60)}
+.row.r3 .n{color:rgb(var(--c5));opacity:1;text-shadow:0 0 8px rgba(var(--c5),0.60)}
 .av{width:36px;height:48px;flex:none;border:2px solid #fff;box-sizing:border-box;background:#111;display:block;image-rendering:pixelated;image-rendering:crisp-edges;filter:grayscale(1) contrast(1.25)}
-.row.r1 .av{border-color:#ffc20e;box-shadow:0 0 8px #ffc20e99}
+.row.r1 .av{border-color:rgb(var(--c1));box-shadow:0 0 8px rgba(var(--c1),0.60)}
 #nickrow{display:flex;gap:8px;margin-bottom:6px}
 #nick{flex:1;min-width:0;box-sizing:border-box;background:#000;color:#fff;border:3px solid #fff;border-radius:0;padding:8px 10px;font:600 16px system-ui,sans-serif;-webkit-user-select:text;user-select:text;outline:0}
-#nick:focus{border-color:#ffc20e}
+#nick:focus{border-color:rgb(var(--c1))}
 #nickrow button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-width:3px}
 #nickerr{min-height:16px;margin:0 0 12px;text-align:left}
-#gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 22px system-ui,sans-serif;color:#ffc20e;text-shadow:0 0 10px #ffc20e99}
+#gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 22px system-ui,sans-serif;color:rgb(var(--c1));text-shadow:0 0 10px rgba(var(--c1),0.60)}
 .msg{padding:18px 12px;text-align:center;opacity:.75;font-size:15px}
 .note{margin:10px 0 0;font-size:12px;opacity:.55}
 /* фоны по очкам: картинка на весь экран, медленно ездит влево-вправо, чтобы было видно целиком */
@@ -152,12 +153,12 @@ let armed = false, cd = 0, gen = 0; // лазеры: включены ли, хо
 try { best = +localStorage.getItem('best2048') || 0; } catch (e) {}
 
 // цвета плиток: от жёлтого к фиолетовому, дальше переливы
-const pal = ['#ffc20e66', '#ffc20eaa', '#ffc20ee6', '#e8954aee', '#e87ab0ee', '#c25bd0ee', '#8b2fc9ee'];
+const pal = ['rgba(var(--c1),0.40)', 'rgba(var(--c1),0.67)', 'rgba(var(--c1),0.90)', 'rgba(var(--c4),0.93)', 'rgba(var(--c2),0.93)', 'rgba(var(--c5),0.93)', 'rgba(var(--c3),0.93)'];
 function look(v) {
   const k = Math.log2(v) - 1;
   if (k < pal.length) return { bg: `linear-gradient(135deg,${pal[k]},${pal[k]})`, glow: k > 3 ? 14 : 0 };
   const a = (k - pal.length) * 40;
-  return { bg: `linear-gradient(${135 + a}deg,#ffc20e,#e87ab0,#8b2fc9)`, glow: 22 };
+  return { bg: `linear-gradient(${135 + a}deg,rgb(var(--c1)),rgb(var(--c2)),rgb(var(--c3)))`, glow: 22 };
 }
 function fit() {
   const w = board.clientWidth; cell = (w - GAP * (N + 1)) / N;
@@ -174,7 +175,7 @@ function place(t) {
   t.el.style.transform = `translate(${GAP + t.c * (cell + GAP)}px,${GAP + t.r * (cell + GAP)}px)`;
   const L = look(t.v);
   const j = t.el.firstChild;
-  j.style.background = L.bg; j.style.boxShadow = L.glow ? `0 0 ${L.glow}px #ffc20eaa` : 'none';
+  j.style.background = L.bg; j.style.boxShadow = L.glow ? `0 0 ${L.glow}px rgba(var(--c1),0.67)` : 'none';
   t.el.style.fontSize = cell * (t.v < 100 ? .46 : t.v < 1000 ? .38 : .3) + 'px';
   j.firstChild.textContent = t.v;
 }
@@ -278,7 +279,33 @@ function closeRating() {
   if (tg && tg.BackButton) try { tg.BackButton.hide(); } catch (e) {}
 }
 if (tg && tg.BackButton) try { tg.BackButton.onClick(closeRating); } catch (e) {}
+// палитры в порядке --c1..--c5: исходная и по одной на каждый фон
+const THEMES = [
+  [[255,194,14], [232,122,176], [139,47,201], [232,149,74], [194,91,208]],
+  [[240,40,70], [200,0,128], [66,54,184], [222,24,110], [160,0,127]],   // карточный замок
+  [[95,255,184], [48,184,208], [74,58,144], [52,217,137], [58,110,168]], // Cyber World
+  [[255,180,96], [255,48,56], [72,48,140], [232,128,64], [176,40,80]],   // красная дорожка
+  [[128,232,255], [88,104,240], [40,52,140], [96,176,255], [60,76,196]]  // лестница
+];
+let themeNow = THEMES[0], themeKey = '', themeRaf = 0;
+// с каждой сотней на 10% ближе к палитре фона, который сейчас на экране
+function theme(v) {
+  const lvl = Math.min(4, Math.floor(v / 1000));
+  const k = !lvl ? 0 : Math.min(1, (Math.floor((v - lvl * 1000) / 100) + 1) / 10);
+  const key = lvl + ':' + k; if (key === themeKey) return; themeKey = key;
+  const a = THEMES[Math.max(0, lvl - 1)], b = THEMES[lvl];
+  const to = a.map((c, i) => c.map((x, j) => x + (b[i][j] - x) * k));
+  const from = themeNow, t0 = performance.now();
+  cancelAnimationFrame(themeRaf);
+  themeRaf = requestAnimationFrame(function step(t) {
+    const p = Math.max(0, Math.min(1, (t - t0) / 900));
+    themeNow = from.map((c, i) => c.map((x, j) => x + (to[i][j] - x) * p));
+    themeNow.forEach((c, i) => document.documentElement.style.setProperty('--c' + (i + 1), c.map(Math.round).join(',')));
+    if (p < 1) themeRaf = requestAnimationFrame(step);
+  });
+}
 function setScore(v) {
+  theme(v);
   score = v; $('score').textContent = v;
   if (v > best) { best = v; try { localStorage.setItem('best2048', best); } catch (e) {} }
   $('best').textContent = best;
@@ -298,7 +325,7 @@ new Image().src = THIEF_SRC;
 // Вор живёт своей жизнью и не блокирует ходы. Движущиеся кубы отшвыривают его.
 let laser = false, afterMove = null; // лазер в процессе; выстрел, ждущий конца хода
 let got16 = 0; // сколько раз собрали 16
-const BOT_EVERY = 75; // за каждые столько очков робот приносит двойку
+const BOT_EVERY = 75, BOT_HARD = 50, HARD_FROM = 2048; // после HARD_FROM робот чаще ходит и носит четвёрки
 let nextBot = BOT_EVERY, botOwed = 0;
 let thieves = [], looping = false, lastT = 0;
 const prevPos = new Map(); // где были кубы в прошлом кадре — чтобы знать, куда они летят
@@ -326,12 +353,12 @@ function callBot() {
   const el = document.createElement('div'); el.className = 'thief bot walk'; el.style.cssText = `width:${w}px;height:${h}px`;
   const flip = document.createElement('div'); flip.style.cssText = 'width:100%;height:100%';
   const spr = document.createElement('div'); spr.className = 'spr'; flip.append(spr);
-  const carry = document.createElement('i'); carry.className = 'carry'; carry.textContent = '2';
+  const carry = document.createElement('i'); carry.className = 'carry'; const val = score >= HARD_FROM ? 4 : 2; carry.textContent = val;
   const dz = document.createElement('i'); dz.className = 'dizzy'; dz.textContent = '💫';
   el.append(flip, carry, dz); document.body.append(el);
   const side = Math.random() < .5 ? -1 : 1, x = side < 0 ? -w - 12 : innerWidth + 12;
   el.style.transform = `translate(${x}px,-999px)`;
-  thieves.push({ bot: true, el, flip, carry, w, h, x, y: null, side, vx: 0, vy: 0, a: 0, va: 0, floor: 0, stun: 0, safe: 0, wait: 0, spot: null, patience: 4, grabbed: false });
+  thieves.push({ bot: true, val, el, flip, carry, w, h, x, y: null, side, vx: 0, vy: 0, a: 0, va: 0, floor: 0, stun: 0, safe: 0, wait: 0, spot: null, patience: 4, grabbed: false });
   runLoop();
 }
 function freeCells() {
@@ -361,10 +388,10 @@ function stepBot(th, dt) {
 function place2(th) {
   th.grabbed = true; th.wait = .75; th.carry.remove();
   th.el.classList.remove('walk', 'wait'); th.el.classList.add('place');
-  make(th.spot.r, th.spot.c, 2);
+  make(th.spot.r, th.spot.c, th.val);
   const j = tiles[tiles.length - 1].el.firstChild;
   if (j.animate) j.animate([{ transform: `translateY(${-cell}px) scale(.4)` }, { transform: 'scale(1.12,.88)', offset: .7 }, { transform: 'none' }], { duration: 320, easing: 'ease-in' });
-  boom(th.x + th.w / 2, th.y + th.h / 3, '+2!');
+  boom(th.x + th.w / 2, th.y + th.h / 3, '+' + th.val + '!');
   if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
   checkOver(); callBot();
 }
@@ -502,7 +529,7 @@ function move(dr, dc) {
     tiles = tiles.filter(t => !t.dead); tiles.forEach(t => { t.fused = false; });
     const made16 = new Set(gone.filter(([t, o]) => o.v === 16).map(([t, o]) => o));
     if (gain) setScore(score + gain);
-    while (score >= nextBot) { nextBot += BOT_EVERY; botOwed++; }
+    while (score >= nextBot) { nextBot = nextBot < HARD_FROM ? Math.min(nextBot + BOT_EVERY, HARD_FROM + BOT_HARD) : nextBot + BOT_HARD; botOwed++; }
     // желе только у тех кубов, что доехали до самой стенки
     tiles.forEach(t => {
       if (from.has(t) && wallDist(t) === 0 && Math.abs(t.r * dr + t.c * dc) !== from.get(t)) jelly(t, dc, dr, 1);
