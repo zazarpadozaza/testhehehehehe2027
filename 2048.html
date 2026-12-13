@@ -66,11 +66,20 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 .row.r1 .n{color:#ffc20e;opacity:1;text-shadow:0 0 8px #ffc20e99}
 .row.r2 .n{color:#e87ab0;opacity:1;text-shadow:0 0 8px #e87ab099}
 .row.r3 .n{color:#c25bd0;opacity:1;text-shadow:0 0 8px #c25bd099}
+.av{width:36px;height:48px;flex:none;border:2px solid #fff;box-sizing:border-box;background:#111;display:block;image-rendering:pixelated;image-rendering:crisp-edges;filter:grayscale(1) contrast(1.25)}
+.row.r1 .av{border-color:#ffc20e;box-shadow:0 0 8px #ffc20e99}
+#nickrow{display:flex;gap:8px;margin-bottom:6px}
+#nick{flex:1;min-width:0;box-sizing:border-box;background:#000;color:#fff;border:3px solid #fff;border-radius:0;padding:8px 10px;font:600 16px system-ui,sans-serif;-webkit-user-select:text;user-select:text;outline:0}
+#nick:focus{border-color:#ffc20e}
+#nickrow button{width:auto;margin:0;padding:8px 14px;font-size:14px;border-width:3px}
+#nickerr{min-height:16px;margin:0 0 12px;text-align:left}
+#gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 22px system-ui,sans-serif;color:#ffc20e;text-shadow:0 0 10px #ffc20e99}
 .msg{padding:18px 12px;text-align:center;opacity:.75;font-size:15px}
 .note{margin:10px 0 0;font-size:12px;opacity:.55}
 </style>
 </head>
 <body>
+<div id="gate">Проверка доступа…</div>
 <img id="logo" alt="igral 2048" src="data:image/png;base64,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">
 <div id="top"><div class="st"><small>Счёт</small><b id="score">0</b></div><div class="st"><small>Рекорд</small><b id="best">0</b></div></div>
 <div id="box"><div id="board"><div id="over"><div>Игра окончена</div></div></div></div>
@@ -79,6 +88,8 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 <div id="rating"><div class="rbox">
   <h2>Рейтинг</h2>
   <div id="rme"></div>
+  <div id="nickrow"><input id="nick" maxlength="16" placeholder="Твой никнейм" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="nicksave">Сохранить</button></div>
+  <div id="nickerr" class="note"></div>
   <div id="rlist"></div>
   <button id="rrefresh">Обновить</button>
   <button id="rback">Назад</button>
@@ -95,8 +106,8 @@ const $ = id => document.getElementById(id);
 // Вставь сюда URL веб-приложения Google Apps Script (заканчивается на /exec).
 // Пока пусто — рейтинг показывает только твой локальный рекорд.
 // Контракт:
-//   GET  API_URL?action=top&limit=50  ->  {ok:true, top:[{id,name,score}, ...]}
-//   POST API_URL  (text/plain, JSON)  {action:'submit', id, name, score, initData}  ->  {ok:true}
+//   GET  API_URL?action=top&limit=50  ->  {ok:true, top:[{id,name,score,photo}, ...]}
+//   POST API_URL  (text/plain, JSON)  {action:'submit', id, name, score, photo, initData}  (ответ при занятом нике: {ok:false,error:'taken'})  ->  {ok:true}
 const API_URL = '';
 const N = 4, GAP = 10;
 const board = $('board');
@@ -104,7 +115,11 @@ let tiles = [], score = 0, best = 0, over = false, busy = false, uid = 0, cell =
 const U = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 const me = { id: U ? String(U.id) : 'guest', name: U ? (U.username ? '@' + U.username : [U.first_name, U.last_name].filter(Boolean).join(' ') || 'Игрок') : 'Гость' };
 if (!U) { try { me.id = localStorage.getItem('pid2048') || ('g' + Math.random().toString(36).slice(2, 10)); localStorage.setItem('pid2048', me.id); } catch (e) {} }
+let nick = ''; try { nick = localStorage.getItem('nick2048') || ''; } catch (e) {}
+if (nick) me.name = nick;
+let sentName = ''; try { sentName = localStorage.getItem('sentname2048') || ''; } catch (e) {}
 let sentBest = 0; try { sentBest = +localStorage.getItem('sent2048') || 0; } catch (e) {}
+let locked = true;
 let armed = false, cd = 0, gen = 0; // лазеры: включены ли, ходов до выстрела, номер партии
 try { best = +localStorage.getItem('best2048') || 0; } catch (e) {}
 
@@ -146,13 +161,53 @@ function spawn() {
   make(r, c, Math.random() < .9 ? 2 : 4, 'new');
 }
 // отправка рекорда в таблицу (сервер хранит максимум по игроку)
-function submitBest() {
-  if (!API_URL || best <= sentBest) return Promise.resolve();
-  const v = best;
+function post() {
+  const v = best, nm = me.name;
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'submit', id: me.id, name: me.name, score: v, initData: tg ? tg.initData : '' }) })
-    .then(r => r.json()).then(j => { if (j && j.ok) { sentBest = v; try { localStorage.setItem('sent2048', v); } catch (e) {} } })
-    .catch(() => {});
+    body: JSON.stringify({ action: 'submit', id: me.id, name: nm, score: v, initData: tg ? tg.initData : '' }) })
+    .then(r => r.json()).then(j => { if (j && j.ok) { sentBest = Math.max(sentBest, v); sentName = nm; try { localStorage.setItem('sent2048', sentBest); localStorage.setItem('sentname2048', nm); } catch (e) {} } if (j && j.error === 'denied') deny('Тебя нет в списке участников'); return j; })
+    .catch(() => null);
+}
+function submitBest() {
+  if (!API_URL || (best <= sentBest && me.name === sentName)) return Promise.resolve();
+  return post();
+}
+// портрет: чёрно-белый и пикселизированный (12x16 точек)
+const AW = 12, AH = 16;
+// портреты лежат в таблице (колонка «Портрет»); грузим по id и кэшируем
+const photoCache = {};
+function getPhoto(id) {
+  if (!API_URL) return Promise.resolve('');
+  if (!(id in photoCache)) photoCache[id] = fetch(API_URL + '?action=photo&id=' + encodeURIComponent(id))
+    .then(r => r.json()).then(j => (j && j.photo) || '').catch(() => { delete photoCache[id]; return ''; });
+  return photoCache[id];
+}
+function avatar(p) {
+  const c = document.createElement('canvas'); c.width = AW; c.height = AH; c.className = 'av';
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, AW, AH);
+  x.fillStyle = '#777'; x.fillRect(4, 3, 4, 5); x.fillRect(2, 10, 8, 6); // силуэт, пока нет фото
+  getPhoto(p.id).then(src => {
+    if (!/^data:image\//.test(src)) return;
+    const im = new Image();
+    im.onload = () => {
+      const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return;
+      let sw = w, sh = w * AH / AW; if (sh > h) { sh = h; sw = h * AW / AH; }
+      const sx = (w - sw) / 2, sy = (h - sh) / 4; // чуть выше центра — лицо
+      const m = document.createElement('canvas'); m.width = AW * 4; m.height = AH * 4;
+      const mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high';
+      mx.drawImage(im, sx, Math.max(0, sy), sw, sh, 0, 0, m.width, m.height); // плавное уменьшение
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(m, 0, 0, AW, AH);
+      try { // жёсткое ч/б с 4 уровнями серого, если браузер разрешает читать пиксели
+        const d = x.getImageData(0, 0, AW, AH), a = d.data;
+        for (let k = 0; k < a.length; k += 4) { const g = .3 * a[k] + .59 * a[k + 1] + .11 * a[k + 2]; const q = Math.round(g / 85) * 85; a[k] = a[k + 1] = a[k + 2] = q; }
+        x.putImageData(d, 0, 0);
+      } catch (e) {}
+    };
+    im.src = src;
+  });
+  return c;
 }
 const fmt = n => Number(n).toLocaleString('ru-RU');
 function renderRating(rows, note) {
@@ -163,7 +218,9 @@ function renderRating(rows, note) {
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name || 'Игрок';
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = fmt(p.score);
-    row.append(n, nm, sc); list.append(row);
+    const isMe = String(p.id) === me.id;
+    if (isMe) { p = Object.assign({}, p, { name: me.name, photo: undefined }); nm.textContent = me.name; }
+    row.append(n, avatar(p), nm, sc); list.append(row);
   });
   if (!rows.length) list.innerHTML = '<div class="msg">Пока никто не сыграл</div>';
   const idx = rows.findIndex(p => String(p.id) === me.id);
@@ -184,7 +241,7 @@ async function loadRating() {
   } catch (e) { if (my === rseq) $('rlist').innerHTML = '<div class="msg">Не удалось загрузить рейтинг</div>'; }
 }
 function openRating() {
-  $('rating').classList.add('on'); $('rating').scrollTop = 0; loadRating();
+  $('rating').classList.add('on'); $('rating').scrollTop = 0; $('nick').value = me.name; $('nickerr').textContent = ''; loadRating();
   if (tg && tg.BackButton) try { tg.BackButton.show(); } catch (e) {}
 }
 function closeRating() {
@@ -231,7 +288,7 @@ function thief(done) {
 }
 // dr, dc — направление сдвига
 function move(dr, dc) {
-  if (over || busy) return;
+  if (over || busy || locked) return;
   const at = (r, c) => tiles.find(t => t.r === r && t.c === c && !t.dead);
   let moved = false, gain = 0, merged = false;
   const rs = [0, 1, 2, 3], cs = [0, 1, 2, 3];
@@ -325,6 +382,21 @@ addEventListener('keydown', e => {
   const m = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
   if (m) { e.preventDefault(); if (!$('rating').classList.contains('on')) move(...m); }
 });
+async function saveNick() {
+  const v = $('nick').value.trim().replace(/\s+/g, ' '), err = $('nickerr'), btn = $('nicksave');
+  if (!/^[\p{L}\p{N} _.\-@]{2,16}$/u.test(v)) { err.textContent = '2–16 символов: буквы, цифры, пробел, _ . - @'; return; }
+  if (v === me.name) { err.textContent = ''; return; }
+  const old = me.name; me.name = v; err.textContent = 'Сохраняю…'; btn.disabled = true;
+  if (API_URL) {
+    const j = await post(); btn.disabled = false;
+    if (!j || !j.ok || j.nameSaved === false) { me.name = old; $('nick').value = old; err.textContent = j && j.error === 'taken' ? 'Этот ник уже занят' : 'Не удалось сохранить, попробуй ещё раз'; return; }
+  } else btn.disabled = false;
+  try { localStorage.setItem('nick2048', v); } catch (e) {}
+  err.textContent = 'Ник сохранён'; if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+  loadRating();
+}
+$('nicksave').onclick = saveNick;
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveNick(); } });
 $('new').onclick = () => { submitBest(); start(); };
 $('rate').onclick = openRating; $('rrefresh').onclick = loadRating; $('rback').onclick = closeRating;
 document.addEventListener('visibilitychange', () => { if (document.hidden) submitBest(); });
@@ -335,6 +407,21 @@ for (let i = 0; i < 14; i++) {
   s.style.cssText = `left:${Math.random() * 95}%;top:${Math.random() * 95}%;animation-delay:${Math.random() * 2.4}s`;
   document.body.append(s);
 }
+function deny(msg) { locked = true; $('gate').textContent = msg; $('gate').style.display = 'flex'; $('rating').classList.remove('on'); }
+function admit(j) {
+  if (j) { if (!nick && j.name) me.name = j.name; }
+  locked = false; $('gate').style.display = 'none';
+}
+// доступ только для Telegram-игроков из списка в таблице
+(async () => {
+  if (!U) return deny('Доступ закрыт. Открой игру из Telegram.');
+  if (!API_URL) return admit();
+  try {
+    const j = await (await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'check', id: me.id, initData: tg.initData }) })).json();
+    if (j && j.ok && j.allowed) admit(j); else if (j && j.ok) deny('Тебя нет в списке участников'); else deny('Не удалось проверить доступ');
+  } catch (e) { deny('Нет связи. Закрой и открой игру заново.'); }
+})();
 setScore(0); fit(); start();
 </script>
 </body>
