@@ -17,8 +17,8 @@ body{margin:0;padding:18px 16px 28px;background:#000;color:#fff;text-align:cente
 #box:before{content:'';position:absolute;inset:-3px;border-radius:14px;background:conic-gradient(from var(--a,0rad),#ffc20e,#e87ab0,#8b2fc9,#e8954a,#ffc20e);filter:blur(8px)}
 #board{position:relative;width:100%;aspect-ratio:1;background:#000;border-radius:14px;touch-action:none;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff33}
 .cell{position:absolute;border-radius:10px;background:#ffffff0d}
-.tile{position:absolute;left:0;top:0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;
- text-shadow:0 0 10px #000,0 0 4px #000;transition:transform .11s ease-out;will-change:transform}
+.tile{position:absolute;left:0;top:0;font-weight:800;text-shadow:0 0 10px #000,0 0 4px #000;transition:transform .11s ease-out;will-change:transform}
+.tile .j{width:100%;height:100%;border-radius:10px;display:flex;align-items:center;justify-content:center}
 .tile i{font-style:normal;display:block}
 .new i{animation:pop .22s ease-out}
 .mrg i{animation:pop2 .2s ease-out}
@@ -48,6 +48,11 @@ button:active{color:#ffc20e;border-color:#ffc20e}
 .thief{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform}
 .thief img{display:block;width:100%;height:100%;transform-origin:50% 100%;animation:hop .2s ease-in-out infinite alternate}
 @keyframes hop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-9px) rotate(6deg)}}
+.boom{position:fixed;z-index:51;pointer-events:none;font:900 22px system-ui,sans-serif;color:#ffc20e;text-shadow:0 0 8px #000,0 0 12px #e87ab0;white-space:nowrap}
+.thief .dizzy{position:absolute;left:50%;top:-14px;display:none;font-style:normal;font-size:22px;animation:spin .6s linear infinite}
+.thief.stun .dizzy{display:block}
+.thief.stun img{animation:none}
+@keyframes spin{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
 .thief .loot{position:absolute;left:50%;top:34%;margin:0;transition:none;animation:none}
 
 #rating{position:fixed;inset:0;z-index:60;background:#000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 28px;box-sizing:border-box;text-align:center}
@@ -145,12 +150,13 @@ function place(t) {
   t.el.style.width = t.el.style.height = cell + 'px';
   t.el.style.transform = `translate(${GAP + t.c * (cell + GAP)}px,${GAP + t.r * (cell + GAP)}px)`;
   const L = look(t.v);
-  t.el.style.background = L.bg; t.el.style.boxShadow = L.glow ? `0 0 ${L.glow}px #ffc20eaa` : 'none';
+  const j = t.el.firstChild;
+  j.style.background = L.bg; j.style.boxShadow = L.glow ? `0 0 ${L.glow}px #ffc20eaa` : 'none';
   t.el.style.fontSize = cell * (t.v < 100 ? .46 : t.v < 1000 ? .38 : .3) + 'px';
-  t.el.firstChild.textContent = t.v;
+  j.firstChild.textContent = t.v;
 }
 function make(r, c, v, cls) {
-  const el = document.createElement('div'); el.className = 'tile ' + (cls || ''); el.append(document.createElement('i'));
+  const el = document.createElement('div'); el.className = 'tile ' + (cls || ''); el.innerHTML = '<div class="j"><i></i></div>';
   board.append(el);
   const t = { id: ++uid, r, c, v, el }; place(t); tiles.push(t); return t;
 }
@@ -256,35 +262,129 @@ function setScore(v) {
 }
 function start() {
   gen++; armed = false; cd = 0; board.querySelectorAll('.fx').forEach(e => e.remove());
-  document.querySelectorAll('.thief').forEach(e => e.remove());
+  document.querySelectorAll('.thief,.boom').forEach(e => e.remove());
+  thieves = []; prevPos.clear();
   tiles.forEach(t => t.el.remove()); tiles = []; over = false; busy = false;
   $('over').classList.remove('on'); setScore(0); spawn(); spawn();
 }
 // маленький вор: прибегает из-за края экрана, забирает случайную плитку и убегает
 const THIEF_SRC = 'data:image/png;base64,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', THIEF_AR = 168 / 214;
 new Image().src = THIEF_SRC;
-function thief(done) {
-  const g = gen;
-  if (!tiles.length) return done();
-  const t = tiles[Math.floor(Math.random() * tiles.length)];
-  const R = t.el.getBoundingClientRect();
+// Вор живёт своей жизнью и не блокирует ходы. Движущиеся кубы отшвыривают его.
+let thieves = [], looping = false, lastT = 0;
+const prevPos = new Map(); // где были кубы в прошлом кадре — чтобы знать, куда они летят
+const rnd = (a, b) => a + Math.random() * (b - a);
+function thief(delay) {
   const h = Math.round(cell * 1.05), w = Math.round(h * THIEF_AR);
   const el = document.createElement('div'); el.className = 'thief'; el.style.cssText = `width:${w}px;height:${h}px`;
-  const im = new Image(); im.src = THIEF_SRC; el.append(im); document.body.append(el);
-  const y = R.bottom - h + h * .06, x = R.left + R.width / 2 - w / 2;
-  const off = Math.random() < .5 ? -w - 12 : innerWidth + 12;
-  const go = (x0, x1, ms, ease, cb) => {
-    const a = el.animate([{ transform: `translate(${x0}px,${y}px)` }, { transform: `translate(${x1}px,${y}px)` }], { duration: ms, easing: ease, fill: 'forwards' });
-    a.onfinish = () => { if (g === gen) cb(); };
-  };
-  go(off, x, 520, 'ease-out', () => {
-    t.dead = true; tiles = tiles.filter(o => o !== t);
-    const loot = t.el.cloneNode(true); loot.classList.remove('new', 'mrg', 'zap'); loot.classList.add('loot');
-    loot.style.transform = 'translateX(-50%) scale(.55)'; loot.style.transition = 'none';
-    t.el.remove(); el.append(loot);
-    if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
-    setTimeout(() => { if (g !== gen) return; go(x, off, 560, 'ease-in', () => { el.remove(); if (!tiles.length) spawn(); done(); }); }, 180);
+  const im = new Image(); im.src = THIEF_SRC;
+  const dz = document.createElement('i'); dz.className = 'dizzy'; dz.textContent = '💫';
+  el.append(im, dz); document.body.append(el);
+  const side = Math.random() < .5 ? -1 : 1;
+  const x = side < 0 ? -w - 12 - delay : innerWidth + 12 + delay;
+  el.style.transform = `translate(${x}px,-999px)`;
+  thieves.push({ el, w, h, x, y: null, side, vx: 0, vy: 0, a: 0, va: 0, floor: 0, stun: 0, safe: 0, wait: 0, target: null, grabbed: false });
+  if (!looping) { looping = true; lastT = performance.now(); prevPos.clear(); requestAnimationFrame(tick); }
+}
+function tick(now) {
+  if (!thieves.length) { looping = false; return; }
+  const dt = Math.max(.001, Math.min(.034, (now - lastT) / 1000)); lastT = now;
+  const moving = [];
+  tiles.forEach(t => {
+    const R = t.el.getBoundingClientRect(), p = prevPos.get(t.id);
+    if (p && Math.hypot(R.left - p.x, R.top - p.y) > 2) moving.push({ t, R, dx: R.left - p.x, dy: R.top - p.y });
+    prevPos.set(t.id, { x: R.left, y: R.top });
   });
+  thieves.slice().forEach(th => stepThief(th, dt, moving));
+  requestAnimationFrame(tick);
+}
+function knock(th, m) {
+  const horiz = Math.abs(m.dx) > Math.abs(m.dy), dx = horiz ? Math.sign(m.dx) : 0, dy = horiz ? 0 : Math.sign(m.dy);
+  th.stun = .9; th.wait = 0;
+  th.vx = dx ? dx * rnd(550, 850) : rnd(-260, 260);
+  th.vy = dy > 0 ? rnd(150, 300) : dy < 0 ? -rnd(750, 950) : -rnd(380, 560);
+  th.va = (dx || (Math.random() < .5 ? -1 : 1)) * rnd(600, 1000);
+  th.floor = Math.min(innerHeight - th.h, th.y + 50);
+  th.el.classList.add('stun');
+  jelly(m.t, dx, dy, 1);
+  boom(th.x + th.w / 2, th.y + th.h / 3);
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+}
+function boom(x, y) {
+  const e = document.createElement('div'); e.className = 'boom';
+  e.textContent = ['БАМ!', 'ШМЯК!', 'БУМС!', 'ОЙ!'][Math.floor(Math.random() * 4)];
+  e.style.left = Math.max(4, Math.min(innerWidth - 90, x - 35)) + 'px'; e.style.top = y - 20 + 'px';
+  document.body.append(e);
+  e.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.35) rotate(-8deg)', opacity: 1, offset: .35 },
+    { transform: 'translateY(-30px) scale(1)', opacity: 0 }], { duration: 600, fill: 'forwards' }).onfinish = () => e.remove();
+}
+// идти к точке; true — дошёл
+function walk(th, gx, gy, dt) {
+  const dx = gx - th.x, dy = gy - th.y, d = Math.hypot(dx, dy), s = Math.max(440, cell * 6) * dt;
+  if (d <= s) { th.x = gx; th.y = gy; return true; }
+  th.x += dx / d * s; th.y += dy / d * s; return false;
+}
+function stepThief(th, dt, moving) {
+  if (th.stun > 0) { // летит кувырком
+    th.stun -= dt; th.vy += 2200 * dt; th.x += th.vx * dt; th.y += th.vy * dt; th.a += th.va * dt;
+    const maxX = innerWidth - th.w;
+    if (th.x < 0) { th.x = 0; th.vx = Math.abs(th.vx) * .75; th.va *= -1; }
+    if (th.x > maxX) { th.x = maxX; th.vx = -Math.abs(th.vx) * .75; th.va *= -1; }
+    if (th.y < 0) { th.y = 0; th.vy = Math.abs(th.vy) * .5; }
+    if (th.y > th.floor) { th.y = th.floor; th.vy = -Math.abs(th.vy) * .45; th.vx *= .7; th.va *= .6; }
+    if (th.stun <= 0) { th.a = 0; th.safe = .45; th.el.classList.remove('stun'); }
+  } else {
+    if (th.safe > 0) th.safe -= dt;
+    if (th.wait > 0) th.wait -= dt;
+    else if (!th.grabbed) {
+      if (!tiles.includes(th.target)) { // его куб слился или сгорел — выбирает другой
+        const free = tiles.filter(t => !thieves.some(o => o !== th && !o.grabbed && o.target === t));
+        th.target = free[Math.floor(Math.random() * free.length)] || null;
+      }
+      if (th.target) {
+        const R = th.target.el.getBoundingClientRect();
+        const gx = R.left + R.width / 2 - th.w / 2, gy = R.bottom - th.h * .94;
+        if (th.y === null) th.y = gy;
+        if (walk(th, gx, gy, dt) && !busy) grab(th);
+      }
+    } else if (walk(th, th.side < 0 ? -th.w - 20 : innerWidth + 20, th.y, dt)) {
+      th.el.remove(); thieves = thieves.filter(o => o !== th); return;
+    }
+  }
+  if (th.y === null) return;
+  th.el.style.transform = `translate(${th.x}px,${th.y}px) rotate(${th.a}deg)`;
+  if (th.stun <= 0 && th.safe <= 0) {
+    const l = th.x + th.w * .1, r = th.x + th.w * .9, u = th.y + th.h * .1, d = th.y + th.h * .95;
+    const m = moving.find(({ R }) => R.left < r && R.right > l && R.top < d && R.bottom > u);
+    if (m) knock(th, m);
+  }
+}
+function grab(th) {
+  const t = th.target; th.grabbed = true; th.wait = .18;
+  t.dead = true; tiles = tiles.filter(o => o !== t);
+  const loot = t.el.cloneNode(true); loot.classList.remove('new', 'mrg', 'zap'); loot.classList.add('loot');
+  loot.style.transform = 'translateX(-50%) scale(.55)'; loot.style.transition = 'none';
+  t.el.remove(); th.el.append(loot);
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+  if (!tiles.length) spawn();
+  checkOver();
+}
+// желе: куб плющится о ту сторону, в которую прилетел, и дрожит
+function jelly(t, dx, dy, power, delay) {
+  const j = t.el.firstChild; if (!j.animate) return;
+  j.style.transformOrigin = `${50 + dx * 50}% ${50 + dy * 50}%`;
+  const k = (along, across) => {
+    const a = 1 + along * power, c = 1 + across * power;
+    return { transform: dx ? `scale(${a},${c})` : `scale(${c},${a})` };
+  };
+  j.getAnimations && j.getAnimations().forEach(x => x.cancel());
+  j.animate([k(0, 0), k(-.32, .24), k(.2, -.16), k(-.11, .09), k(.05, -.04), k(0, 0)],
+    { duration: 480, delay: delay || 0, easing: 'ease-out' });
+}
+function checkOver() {
+  if (over || canMove() || thieves.some(th => !th.grabbed)) return; // пока вор идёт за кубом, игра не окончена
+  over = true; $('over').classList.add('on'); submitBest();
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {}
 }
 // dr, dc — направление сдвига
 function move(dr, dc) {
@@ -294,6 +394,7 @@ function move(dr, dc) {
   const rs = [0, 1, 2, 3], cs = [0, 1, 2, 3];
   if (dr > 0) rs.reverse(); if (dc > 0) cs.reverse();
   const gone = [];
+  const from = new Map(tiles.map(t => [t, Math.abs(t.r * dr + t.c * dc)]));
   for (const r of rs) for (const c of cs) {
     const t = at(r, c); if (!t) continue;
     let nr = r, nc = c;
@@ -308,27 +409,32 @@ function move(dr, dc) {
     if (nr !== t.r || nc !== t.c) moved = true;
     t.r = nr; t.c = nc;
   }
-  if (!moved) { tiles.forEach(t => { t.fused = false; }); return; }
+  const wallDist = t => dr ? (dr > 0 ? N - 1 - t.r : t.r) : (dc > 0 ? N - 1 - t.c : t.c); // 0 — у самого края
+  if (!moved) { tiles.forEach(t => { t.fused = false; jelly(t, dc, dr, .25 / (1 + wallDist(t))); }); return; }
   busy = true;
   tiles.forEach(place0);
   setTimeout(() => {
     gone.forEach(([t, o]) => { t.el.remove(); o.el.classList.remove('new', 'mrg'); void o.el.offsetWidth; o.el.classList.add('mrg'); place(o); });
     tiles = tiles.filter(t => !t.dead); tiles.forEach(t => { t.fused = false; });
     if (gain) setScore(score + gain);
+    // кто ехал — шлёпается (чем дальше летел, тем сильнее), по стопке идёт волна
+    const lane = t => dr ? t.c : t.r;
+    const hit = new Set([...from].filter(([t, p]) => Math.abs(t.r * dr + t.c * dc) !== p).map(([t]) => lane(t)));
+    tiles.forEach(t => {
+      if (!hit.has(lane(t))) return;
+      const k = wallDist(t), dist = from.has(t) ? Math.abs(Math.abs(t.r * dr + t.c * dc) - from.get(t)) : 0;
+      jelly(t, dc, dr, (dist ? .7 + dist * .2 : .45) * (1 - k * .18), k * 35);
+    });
     spawn();
     if (merged && tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
-    const end = () => {
-      busy = false;
-      if (!canMove()) { over = true; $('over').classList.add('on'); submitBest(); if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
-    };
-    const steps = [];
-    for (let i = gone.filter(([t, o]) => o.v === 16).length; i > 0; i--) steps.push(thief); // за каждую собранную 16 приходит вор
+    const end = () => { busy = false; checkOver(); };
+    // за каждую собранную 16 приходит вор (ходить при нём можно)
+    gone.filter(([t, o]) => o.v === 16).forEach((_, i) => thief(i * 140));
     if (canMove() && score >= 2048) {
       if (!armed) { armed = true; cd = 2; toast('2048! Теперь по бокам бьют лазеры'); }
-      if (--cd <= 0) { cd = 4 + Math.floor(Math.random() * 3); steps.push(blast); }
+      if (--cd <= 0) { cd = 4 + Math.floor(Math.random() * 3); blast(end); return; } // на время лазера busy остаётся true
     }
-    const run = i => i < steps.length ? steps[i](() => run(i + 1)) : end(); // busy остаётся true, пока идут события
-    run(0);
+    end();
   }, 120);
 }
 function fx(cls, css) {
