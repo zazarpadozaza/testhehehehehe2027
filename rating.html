@@ -12,6 +12,7 @@ body{background:#0d0907 radial-gradient(110% 70% at 50% 0,#2b1e13 0,#120c08 62%,
 #logo{width:230px;max-width:70%;display:block;margin:0 auto 4px}
 h1{font:400 15px Georgia,'Times New Roman',serif;letter-spacing:8px;color:#e9c46a;margin-bottom:6px;text-indent:8px}
 #status{font-size:12px;color:#fff7;margin-bottom:18px;min-height:16px}
+#timer{font-size:12px;color:#fff7;margin-top:26px;min-height:16px}
 #grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;max-width:420px;margin:auto}
 .slot{min-width:0}
 .slot.first{grid-column:1/-1;width:74%;justify-self:center}
@@ -118,7 +119,8 @@ h1{font:400 15px Georgia,'Times New Roman',serif;letter-spacing:8px;color:#e9c46
 <h1>РЕЙТИНГ</h1>
 <div id="status">загрузка…</div>
 <div id="grid"></div>
-<div id="ver" style="margin-top:26px;font-size:11px;color:#fff5"></div>
+<div id="timer"></div>
+<div id="ver" style="margin-top:6px;font-size:11px;color:#fff5"></div>
 <div id="big" hidden><div id="bigCard"></div><div id="info"></div><button id="close">закрыть</button></div>
 
 <script>
@@ -423,6 +425,18 @@ if (!players.length) try {
   players = JSON.parse(localStorage.getItem('rating')) || [];
   render();
 } catch (e) { players = []; }
+// обратный отсчёт до 00:00 3 января 2027 (по времени на устройстве)
+const START = new Date(2027, 0, 3, 0, 0, 0).getTime();
+const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 15 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
+function tick() {
+  const left = START - Date.now();
+  if (left <= 0) { $('timer').textContent = 'игра началась!'; return; }
+  const h = Math.floor(left / 36e5), d = Math.floor(h / 24), hh = h % 24;
+  $('timer').textContent = 'до начала: ' + d + ' ' + plural(d, 'день', 'дня', 'дней') + ' ' + hh + ' ' + plural(hh, 'час', 'часа', 'часов');
+}
+tick(); setInterval(tick, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
 loadPhotos();
 refresh();
 </script>
