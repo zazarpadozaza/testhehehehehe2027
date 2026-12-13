@@ -286,33 +286,101 @@ function burst(c) { // вспышка попадания
   arena.appendChild(b); setTimeout(() => b.remove(), 450);
 }
 function spark(x, y) { const b = document.createElement('i'); b.className = 'mz bst'; b.style.cssText = 'left:' + (x - 14) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px'; arena.appendChild(b); setTimeout(() => b.remove(), 350); }
-// сбитого отбрасывает, и он носится по арене, отскакивая от краёв
+// сбитого швыряет по арене: та же физика, что у мячика в рулетке —
+// гравитация, отскоки с потерей энергии, «желе» (пружинное сплющивание), качение по полу,
+// а когда выдохся — заваливается на бок. Его можно схватить и кинуть ещё раз.
 let fly = null;
+const GRAV = 1400, FLOOR_PAD = 41, clampV = v => Math.max(-1400, Math.min(1400, v));
 function stopFly() { if (fly) { cancelAnimationFrame(fly.raf); fly.c.style.transform = ''; fly = null; } }
+function wakeFly(f) { if (fly === f && f.asleep) { f.asleep = false; f.t = performance.now(); f.raf = requestAnimationFrame(f.step); } }
 function knock(c, dir) { // dir: 1 летит вправо, -1 влево
   stopFly();
-  const W = arena.clientWidth, H = arena.clientHeight, w = c.offsetWidth, h = c.offsetHeight, S = .7, hw = w * S * .36, hh = h * S * .4;
-  const f = { c, x: c.offsetLeft + w / 2, y: c.offsetTop + h / 2, vx: dir * 1150, vy: -(120 + Math.random() * 260), a: 0, va: dir * 1100, t: performance.now(), hitAt: 0, raf: 0 };
-  const place = () => { c.style.transform = 'translate(' + (f.x - w / 2) + 'px,' + (f.y - h / 2) + 'px) rotate(' + f.a + 'deg) scale(' + S + ')'; };
-  fly = f; c.classList.add('fly'); place();
-  const step = ts => {
+  const w = c.offsetWidth, h = c.offsetHeight, now = performance.now();
+  const f = { c, W: arena.clientWidth, H: arena.clientHeight, w, h, S: .62, k: 1,
+    x: c.offsetLeft + w / 2, y: c.offsetTop + h / 2, vx: dir * 1000, vy: -(380 + Math.random() * 180), a: 0, va: dir * 16,
+    sq: 0, sqv: 6, axis: 'x', held: null, t: now, t0: now, hitAt: 0, raf: 0, asleep: false, ex: 0, ey: 0, rr: 40 };
+  // размеры «тела» с учётом поворота — от них считаются стены, пол и потолок
+  const ext = () => {
+    const hw = f.w * f.k * .42, hh = f.h * f.k * .46, cs = Math.abs(Math.cos(f.a)), sn = Math.abs(Math.sin(f.a));
+    f.ex = cs * hw + sn * hh; f.ey = sn * hw + cs * hh; f.rr = (hw + hh) / 2;
+  };
+  const squash = (sp, axis) => { if (sp < 120) return; f.axis = axis; f.sqv += Math.min(sp / 140, 7); };
+  const bump = (sp, axis, px, py, ts) => { // удар: сплющивание, вибро, искра
+    squash(sp, axis);
+    if (sp > 350 && ts - f.hitAt > 140) { f.hitAt = ts; buzz(sp > 1000 ? 'medium' : 'light'); spark(Math.min(Math.max(px, 0), f.W), Math.min(Math.max(py, 0), f.H)); }
+  };
+  const place = (grounded, FLOOR) => {
+    const s = Math.max(-.35, Math.min(.35, f.sq)), g = f.held ? 1.12 : 1;
+    const qx = f.axis === 'x' ? 1 - s : 1 + s, qy = f.axis === 'x' ? 1 + s : 1 - s;
+    const down = grounded ? f.ey * (1 - qy) : 0; // сплющенный не отрывается от пола
+    c.style.transform = 'translate(' + (f.x - f.w / 2) + 'px,' + (f.y + down - f.h / 2) + 'px) scale(' + (qx * f.k * g) + ',' + (qy * f.k * g) + ') rotate(' + f.a + 'rad)';
+  };
+  f.step = ts => {
     if (fly !== f) return;
     const dt = Math.min(.034, Math.max(0, ts - f.t) / 1000); f.t = ts;
-    const sp = Math.hypot(f.vx, f.vy), cruise = 270;
-    if (sp > cruise) { const ns = cruise + (sp - cruise) * Math.exp(-1.2 * dt); f.vx *= ns / sp; f.vy *= ns / sp; }
-    f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.va * dt;
-    let hit = false;
-    if (f.x < hw) { f.x = hw; f.vx = Math.abs(f.vx); hit = true; } else if (f.x > W - hw) { f.x = W - hw; f.vx = -Math.abs(f.vx); hit = true; }
-    if (f.y < hh) { f.y = hh; f.vy = Math.abs(f.vy); hit = true; } else if (f.y > H - hh) { f.y = H - hh; f.vy = -Math.abs(f.vy); hit = true; }
-    if (hit) {
-      f.va = (Math.random() < .5 ? -1 : 1) * (350 + Math.random() * 450);
-      if (Math.abs(f.vx) < 110) f.vx = (f.vx < 0 ? -1 : 1) * 150; if (Math.abs(f.vy) < 110) f.vy = (f.vy < 0 ? -1 : 1) * 150;
-      if (ts - f.hitAt > 140) { f.hitAt = ts; buzz('light'); spark(Math.min(Math.max(f.x + Math.sign(f.vx) * -hw, 0), W), Math.min(Math.max(f.y + Math.sign(f.vy) * -hh, 0), H)); }
-    }
-    place(); f.raf = requestAnimationFrame(step);
+    const FLOOR = f.H - FLOOR_PAD;
+    f.k = 1 + (f.S - 1) * Math.min(1, (ts - f.t0) / 180); // из полного размера в «летящий»
+    ext();
+    let resting = false;
+    if (!f.held) {
+      f.vy += GRAV * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.va * dt; f.vx *= 1 - .25 * dt;
+      ext();
+      // стены (отскок .8, трение о стену крутит тело)
+      if (f.x < f.ex) { f.x = f.ex; if (f.vx < 0) { bump(-f.vx, 'x', 0, f.y, ts); f.vx = -f.vx * .8; f.va += (-f.vy / f.rr - f.va) * .3; } }
+      else if (f.x > f.W - f.ex) { f.x = f.W - f.ex; if (f.vx > 0) { bump(f.vx, 'x', f.W, f.y, ts); f.vx = -f.vx * .8; f.va += (f.vy / f.rr - f.va) * .3; } }
+      // потолок
+      if (f.y < f.ey) { f.y = f.ey; if (f.vy < 0) { bump(-f.vy, 'y', f.x, 0, ts); f.vy = -f.vy * .7; f.va += (-f.vx / f.rr - f.va) * .3; } }
+      // пол (отскок .55, при ударе подхватывает вращение от скорости)
+      if (f.y > FLOOR - f.ey) {
+        f.y = FLOOR - f.ey;
+        if (f.vy > 0) {
+          bump(f.vy, 'y', f.x, FLOOR, ts);
+          if (f.vy > 110) { f.vy = -f.vy * .55; f.vx *= .93; f.va += (f.vx / f.rr - f.va) * .4; } else f.vy = 0;
+        }
+      }
+      resting = f.y >= FLOOR - f.ey - 1 && f.vy >= 0 && f.vy < 110;
+      if (resting) {
+        // на полу катится, а когда почти остановился — заваливается на бок
+        const fl = Math.max(0, 1 - Math.abs(f.vx) / 160), target = Math.round((f.a - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2;
+        f.vx *= Math.exp(-1.6 * dt);
+        f.va += ((f.vx / f.rr) * (1 - fl) - f.va) * Math.min(1, 8 * dt);
+        if (fl > 0) f.a += (target - f.a) * Math.min(1, 10 * dt * fl);
+        ext(); f.y = FLOOR - f.ey; f.vy = 0;
+        if (fl > .95 && Math.abs(f.a - target) < .02 && Math.abs(f.va) < .1 && Math.abs(f.vx) < 8 && Math.abs(f.sq) < .01 && Math.abs(f.sqv) < .1) f.asleep = true;
+      }
+      f.vx = clampV(f.vx); f.vy = clampV(f.vy);
+    } else f.va *= .9;
+    // желе: пружина, которая возвращает форму
+    f.sqv += (-260 * f.sq - 11 * f.sqv) * dt; f.sq += f.sqv * dt;
+    place(f.y >= FLOOR - f.ey - 1, FLOOR);
+    if (f.asleep) return; // лежит — не гоняем кадры, разбудит касание
+    f.raf = requestAnimationFrame(f.step);
   };
-  f.raf = requestAnimationFrame(step);
+  c.classList.add('fly'); ext(); place(false, 0);
+  fly = f; f.raf = requestAnimationFrame(f.step);
 }
+// схватить сбитого и кинуть (как мячик в рулетке)
+const apt = e => { const r = arena.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
+arena.addEventListener('pointerdown', e => {
+  const f = fly; if (!f || phase !== 'res') return;
+  const p = apt(e);
+  if (Math.abs(p.x - f.x) > f.ex * 1.25 + 14 || Math.abs(p.y - f.y) > f.ey * 1.25 + 14) return;
+  f.held = p; f.vx = f.vy = 0; f.axis = 'y'; f.sqv += 3; buzz('light');
+  try { arena.setPointerCapture(e.pointerId); } catch (_) {}
+  wakeFly(f);
+});
+arena.addEventListener('pointermove', e => {
+  const f = fly; if (!f || !f.held) return;
+  const p = apt(e), dt = Math.max(p.t - f.held.t, 8) / 1000;
+  f.vx = clampV((p.x - f.held.x) / dt); f.vy = clampV((p.y - f.held.y) / dt); f.held = p;
+  f.x = Math.min(Math.max(p.x, f.ex), f.W - f.ex); f.y = Math.min(Math.max(p.y, f.ey), f.H - FLOOR_PAD - f.ey);
+});
+const dropFly = e => {
+  const f = fly; if (!f || !f.held) return;
+  if (e.timeStamp - f.held.t > 100) f.vx = f.vy = 0; // подержали и отпустили
+  f.held = null; wakeFly(f);
+};
+arena.addEventListener('pointerup', dropFly); arena.addEventListener('pointercancel', dropFly);
 function tracer(fromMe) { const t = document.createElement('i'); t.className = 'tr ' + (fromMe ? 'l2r' : 'r2l'); arena.appendChild(t); setTimeout(() => t.remove(), 500); }
 function buzz(k) { if (tg && tg.HapticFeedback) try { tg.HapticFeedback.impactOccurred(k); } catch (e) {} }
 function saveId(id) { try { id ? sessionStorage.setItem('duelid', id) : sessionStorage.removeItem('duelid'); } catch (e) {} }
