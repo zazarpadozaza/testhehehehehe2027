@@ -108,7 +108,7 @@ const $ = id => document.getElementById(id);
 // Контракт:
 //   GET  API_URL?action=top&limit=50  ->  {ok:true, top:[{id,name,score,photo}, ...]}
 //   POST API_URL  (text/plain, JSON)  {action:'submit', id, name, score, photo, initData}  (ответ при занятом нике: {ok:false,error:'taken'})  ->  {ok:true}
-const API_URL = '';
+const API_URL = 'https://script.google.com/macros/s/AKfycby0zlxJYofJEjwvUvmEfk9JofJeAQ0NtCvqU0BJmck-siNkEfRtm-2ZjrgwJGnCbCx4mw/exec';
 const N = 4, GAP = 10;
 const board = $('board');
 let tiles = [], score = 0, best = 0, over = false, busy = false, uid = 0, cell = 0;
