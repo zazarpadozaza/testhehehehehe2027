@@ -89,6 +89,7 @@ details{border:2px solid #ffffff44;padding:8px 12px;margin:10px 0;text-align:lef
     <input type="text" id="code" maxlength="6" placeholder="код" autocomplete="off" autocapitalize="off">
     <button class="btn" id="join">Войти</button>
   </div>
+  <div id="hostMsg" class="muted" style="margin:8px 0"></div>
   <div id="hostBox" class="hide">
     <div class="card">
       <h2 style="margin-top:0">Ведущий</h2>
@@ -96,8 +97,8 @@ details{border:2px solid #ffffff44;padding:8px 12px;margin:10px 0;text-align:lef
       <input type="file" id="file" hidden>
       <div id="packList"></div>
       <button class="btn ghost" id="pick">Загрузить пак .siq</button>
+      <button class="btn" id="create" style="margin-top:18px">Создать игру 1×1</button>
     </div>
-    <button class="btn" id="create">Создать игру 1×1</button>
   </div>
   <div id="err" class="err"></div>
 </section>
@@ -371,7 +372,7 @@ async function api(action,extra){
   if(j&&j.now&&t1-t0<=bestRtt){bestRtt=t1-t0;off=j.now-(t0+t1)/2}
   return j}catch(e){return null}
 }
-const ERR={notfound:'Такой игры нет',full:'Там уже двое игроков',started:'Игра уже идёт',denied:'Тебя нет в списке ведущих SIGame',auth:'Открой игру через Telegram',server:'Ошибка сервера'};
+const ERR={notfound:'Такой игры нет',full:'Там уже двое игроков',started:'Игра уже идёт',denied:'Тебя нет в списке участников SIGame',auth:'Открой игру через Telegram',server:'Ошибка сервера'};
 const fail=j=>ERR[j&&j.error]||'Нет связи, попробуй ещё раз';
 
 /* ---------- экраны ---------- */
@@ -512,12 +513,22 @@ $('share').onclick=()=>{
  if(tg&&tg.openTelegramLink)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(l)+'&text='+encodeURIComponent(t));
  else if(navigator.clipboard)navigator.clipboard.writeText(l).then(()=>{$('llink').textContent='ссылка скопирована: '+l},()=>{});
 };
-// доступ к режиму ведущего
+// доступ к режиму ведущего (и понятная причина, если его нет)
 (async()=>{
- let ok=false;
+ let ok=false,msg='';
  if(!U||MOCK)ok=true; // открыто не из Telegram — тестовый режим без проверки
- else{const j=await api('sigame_check');ok=!!(j&&j.allowed)}
+ else{
+  const j=await api('sigame_check');
+  if(!j)msg='Режим ведущего: нет связи с сервером.';
+  else if(j.allowed)ok=true;
+  else if(j.ok===true)msg='Тебя нет в ведущих: поставь 1 в колонке H вкладки SIGame напротив ID '+me.id+'.';
+  else if(j.error==='denied')msg='Тебя нет в списке SIGame: впиши ID '+me.id+' в колонку B вкладки SIGame.';
+  else if(j.error==='auth')msg='Не прошла проверка Telegram. Открой игру через бота.';
+  else if(j.error==='server')msg='Ошибка сервера: смотри «Выполнения» в Apps Script.';
+  else msg='Сервер ответил не так, как ждали: '+JSON.stringify(j).slice(0,90)+' — обнови деплой (новая версия) и проверь строку sigame_ в Code.gs.';
+ }
  $('hostBox').classList.toggle('hide',!ok);
+ $('hostMsg').textContent=msg||(U?'Твой Telegram ID: '+me.id:'');
 })();
 
 /* ---------- лобби ---------- */
