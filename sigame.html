@@ -77,6 +77,8 @@ input[type=text]:focus{outline:0;border-color:var(--acc);box-shadow:0 0 10px rgb
 #htools{margin-top:16px}
 details{border:2px solid #ffffff44;padding:8px 12px;margin:10px 0;text-align:left}summary{cursor:pointer;font-weight:600}
 .btn.hide{display:none}
+#typed{font:700 20px system-ui;margin:12px 0;padding:10px;border:2px dashed #ffffff88;word-break:break-word}
+#tans{margin:10px 0}
 </style>
 </head>
 <body>
@@ -146,6 +148,8 @@ details{border:2px solid #ffffff44;padding:8px 12px;margin:10px 0;text-align:lef
   <div id="qs"></div>
   <button class="buzz wait hide" id="buzz">ЖДИ</button>
   <div id="bres"></div>
+  <div id="typed" class="hide"></div>
+  <div id="tans" class="hide"><input type="text" id="tin" maxlength="120" placeholder="твой ответ" autocomplete="off"><button class="btn" id="tsend">Отправить ответ</button></div>
   <div id="ans" class="hide"></div>
   <button class="btn hide" id="hOpen">Открыть кнопки</button>
   <div id="hJudge" class="hide"><div id="jwho" class="muted"></div><div class="row"><button class="btn bad" id="jNo">✗ Неверно</button><button class="btn good" id="jYes">✓ Верно</button></div></div>
@@ -165,7 +169,7 @@ var SG = (function () {
   function newRoom(id, host, now) {
     return { id: id, v: 1, created: now, host: { id: String(host.id), name: host.name || 'Ведущий', seen: now },
       players: [], phase: 'lobby', ri: 0, rn: 1, packName: '', roundName: '', board: null, chooser: 0,
-      q: null, buzz: null, bn: 0, tried: [], turn: -1, rev: null, last: null, final: null, saved: false,
+      q: null, buzz: null, typed: null, bn: 0, tried: [], turn: -1, rev: null, last: null, final: null, saved: false,
       botN: 0, content: null, cdirty: false };
   }
   function setRound(R, data, ri, rn) {
@@ -180,7 +184,7 @@ var SG = (function () {
   function bump(R) { R.v++; }
 
   function startBuzz(R, now) {
-    R.bn++;
+    R.bn++; R.typed = null;
     R.buzz = { n: R.bn, openAt: now + LEAD, closeAt: now + LEAD + BUZZ_MS, press: {}, early: [], first: 0 };
     R.phase = 'buzz';
   }
@@ -205,7 +209,7 @@ var SG = (function () {
     var w = pressed[0];
     for (i = 1; i < pressed.length; i++) if (b.press[pressed[i]] < b.press[w]) w = pressed[i];
     R.last = { press: b.press, early: b.early.slice(), winner: w };
-    R.turn = w; R.phase = 'answer'; bump(R); return true;
+    R.turn = w; R.typed = null; R.phase = 'answer'; bump(R); return true;
   }
 
   function act(R, name, a, now, who) {
@@ -235,7 +239,7 @@ var SG = (function () {
         var cq = R.content.themes[a.ti].qs[a.qi];
         th.used[a.qi] = true;
         R.q = { ti: a.ti, qi: a.qi, theme: th.name, price: cq.price, text: cq.text, media: cq.media || [] };
-        R.tried = []; R.buzz = null; R.turn = -1; R.rev = null; R.last = null; R.phase = 'ask'; bump(R); return {};
+        R.tried = []; R.buzz = null; R.turn = -1; R.rev = null; R.last = null; R.typed = null; R.phase = 'ask'; bump(R); return {};
       }
       case 'open':
         if (!isHost || ph !== 'ask') return err('bad');
@@ -251,6 +255,9 @@ var SG = (function () {
         else { b.press[idx] = Math.max(1, Math.round(+a.ms || 1)); if (!b.first) b.first = now; }
         bump(R); return {};
       }
+      case 'text': // отвечающий вводит ответ текстом, ведущий видит и судит
+        if (ph !== 'answer' || pi !== R.turn) return err('bad');
+        R.typed = String(a.text || '').replace(/\s+/g, ' ').trim().slice(0, 120) || null; bump(R); return {};
       case 'judge':
         if (!isHost || ph !== 'answer') return err('bad');
         p = P[R.turn];
@@ -288,7 +295,7 @@ var SG = (function () {
     var isHost = who === R.host.id, pi = idxOf(R, who);
     var v = { id: R.id, v: R.v, phase: R.phase, packName: R.packName, host: R.host.name,
       you: isHost ? 'host' : pi, ri: R.ri, rn: R.rn, roundName: R.roundName, board: R.board, chooser: R.chooser,
-      turn: R.turn, tried: R.tried, rev: R.rev, last: R.last, final: R.final, now: now,
+      turn: R.turn, typed: R.typed || null, tried: R.tried, rev: R.rev, last: R.last, final: R.final, now: now,
       players: R.players.map(function (p) { return { name: p.name, score: p.score, bot: !!p.bot, bid: p.bot ? p.id : undefined, online: !!p.bot || now - p.seen < 8000 }; }),
       hostOnline: now - R.host.seen < 8000, q: null, buzz: null };
     if (R.q) {
@@ -625,6 +632,13 @@ function drawQ(){
   bres=S.players.map((p,i)=>{const t=L.press[i];return `<div class="${L.winner===i?'w':''}"><span>${esc(p.name)}</span><b>${L.early.indexOf(i)>=0?'фальстарт':t===undefined?'—':t+' мс'}</b></div>`}).join('');
  }
  $('bres').innerHTML=bres;
+ // текстовый ответ: вводит отвечающий, видят все
+ const mineTurn=ph==='answer'&&myIdx()>=0&&myIdx()===S.turn;
+ $('tans').classList.toggle('hide',!(mineTurn&&!S.typed));
+ if(!mineTurn||S.typed)$('tin').value=S.typed&&mineTurn?'':$('tin').value;
+ if(ph!=='answer')$('tin').value='';
+ $('typed').classList.toggle('hide',!S.typed);
+ $('typed').textContent=S.typed?'Ответ: '+S.typed:'';
  // кнопки ведущего
  $('hOpen').classList.toggle('hide',!(h&&ph==='ask'));
  $('hJudge').classList.toggle('hide',!(h&&ph==='answer'));
@@ -637,6 +651,8 @@ function drawQ(){
 }
 function stopMedia(){document.querySelectorAll('#qb audio,#qb video').forEach(m=>m.pause())}
 $('hOpen').onclick=()=>act('open');
+const sendText=async()=>{const t=$('tin').value.trim();if(!t)return;$('tsend').disabled=true;const j=await act('text',{text:t});$('tsend').disabled=false;if(!j||!j.ok)$('qs').textContent='Не отправилось, попробуй ещё раз'};
+$('tsend').onclick=sendText;$('tin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendText()}});
 $('jYes').onclick=()=>act('judge',{ok:true});
 $('jNo').onclick=()=>act('judge',{ok:false});
 $('hNext').onclick=()=>{stopMedia();act('next')};
