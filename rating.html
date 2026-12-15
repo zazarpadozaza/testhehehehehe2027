@@ -16,6 +16,7 @@ h1{font:400 15px Georgia,'Times New Roman',serif;letter-spacing:8px;color:#e9c46
 #grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;max-width:420px;margin:auto}
 .slot{min-width:0}
 .slot.first{grid-column:1/-1;width:74%;justify-self:center}
+.slot.last-alone{grid-column:1/-1;width:calc(50% - 8px);justify-self:center}
 
 /* карточка = старая глянцевая фотокарточка; у призёров вокруг неё металлическая рамка */
 .card{position:relative;aspect-ratio:5/7;border-radius:5px;padding:var(--fw,0);cursor:pointer;
@@ -172,8 +173,8 @@ function withoutExcluded(list) {
 }
 
 const cleaned = new Set();  // у кого пыль уже сдули
-// пыль лежит только на двух последних карточках списка (по порядку на странице, не по номеру места)
-const isDusty = name => { const i = players.findIndex(x => x.name === name); return i >= 0 && i >= players.length - 2; };
+// пыль лежит только на самой последней карточке списка (по порядку на странице, не по номеру места)
+const isDusty = name => { const i = players.findIndex(x => x.name === name); return i >= 0 && i === players.length - 1; };
 const slots = new Map();   // ник -> элемент в сетке
 const photos = new Map();  // ник -> { src, at }
 let players = [], opened = null, first = true;
@@ -236,6 +237,8 @@ function render() {
     }
     slot.dataset.points = p.points;
     slot.classList.toggle('first', i === 0);
+    // нечётный хвост: последняя карточка одна в ряду, ставим её по центру
+    slot.classList.toggle('last-alone', i > 0 && i === players.length - 1 && (players.length - 1) % 2 === 1);
     fill(slot.firstChild, p);
     if ($('grid').children[i] !== slot) $('grid').insertBefore(slot, $('grid').children[i] || null);
   });
