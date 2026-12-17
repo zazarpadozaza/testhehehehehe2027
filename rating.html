@@ -172,6 +172,9 @@ function withoutExcluded(list) {
   });
 }
 
+// баллы всегда целые: дробные добавки (zuma, 2048 и т.п.) суммируются, итог округляется
+const whole = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? Math.round(n) : v; };
+
 const cleaned = new Set();  // у кого пыль уже сдули
 // пыль лежит только на самой последней карточке списка (по порядку на странице, не по номеру места)
 const isDusty = name => { const i = players.findIndex(x => x.name === name); return i >= 0 && i === players.length - 1; };
@@ -204,7 +207,7 @@ function fill(card, p) {
   card.classList.add('w' + hashOf(p.name) % 4);
   card.classList.toggle('clean', cleaned.has(p.name) || !isDusty(p.name));
   q('.name').textContent = p.name;
-  q('.pts').textContent = p.points;
+  q('.pts').textContent = whole(p.points);
   q('.badge').textContent = p.place || '•';
   q('.letter').textContent = p.name.slice(0, 1).toUpperCase();
   const ph = photos.get(p.name), img = q('.pic');
@@ -231,11 +234,11 @@ function render() {
       card.onclick = () => open(p.name);
       slot.append(card);
       slots.set(p.name, slot);
-    } else if (slot.dataset.points !== String(p.points)) {
+    } else if (slot.dataset.points !== String(whole(p.points))) {
       slot.classList.add('changed');
       setTimeout(() => slot.classList.remove('changed'), 900);
     }
-    slot.dataset.points = p.points;
+    slot.dataset.points = whole(p.points);
     slot.classList.toggle('first', i === 0);
     // нечётный хвост: последняя карточка одна в ряду, ставим её по центру
     slot.classList.toggle('last-alone', i > 0 && i === players.length - 1 && (players.length - 1) % 2 === 1);
