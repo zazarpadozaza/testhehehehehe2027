@@ -424,13 +424,15 @@ setInterval(() => { if (!busy && !acting && $('loot').hidden && !document.hidden
 // ---------- сервер: кто зашёл, сколько ждать, что выпало ----------
 const API_URL = 'https://script.google.com/macros/s/AKfycbxl9Myzf9cCzIGTPHkFeBUIHdDUvCYxUmrws8XboDISz8hRu_CH1VBSIUQ06xI3iAC9zg/exec';
 const USER = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+let LAST_MSG = '';
 async function api(action) {
   const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action, id: String(USER.id), initData: tg.initData }) });
-  return r.json();
+  const j = await r.json(); LAST_MSG = (j && j.msg) || '';
+  return j;
 }
 const ERRORS = { auth: 'не получилось проверить Telegram. открой коробку заново из бота', denied: 'тебя нет в списке участников' };
-const errorText = e => ERRORS[e] || 'нет связи с ботом. закрой и открой ещё раз';
+const errorText = e => ERRORS[e] || (LAST_MSG ? 'сбой бота: ' + LAST_MSG : 'нет связи с ботом. закрой и открой ещё раз');
 let readyAt = 0;                         // когда этому участнику снова можно открывать
 function showMessage(text) {
   $('wait').hidden = false; $('wait').firstChild.textContent = text; $('timer').textContent = '';
