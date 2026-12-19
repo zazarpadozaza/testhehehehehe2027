@@ -316,7 +316,7 @@ async function load() {
     r = await (await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'korobka_check', album: true, id: String(USER.id), initData: tg.initData }) })).json();
   } catch (e) { r = {}; }
-  if (!r.ok || !Array.isArray(r.have)) { $('status').textContent = ERRORS[r.error] || 'нет связи с ботом. закрой и открой ещё раз'; return; }
+  if (!r.ok || !Array.isArray(r.have)) { $('status').textContent = ERRORS[r.error] || (r.msg ? 'сбой бота: ' + r.msg : 'нет связи с ботом. закрой и открой ещё раз'); return; }
   HAVE = new Set(KB_IDX.map((k, i) => r.have.includes(k) ? i : -1).filter(i => i >= 0));
   render(); stat();
 }
