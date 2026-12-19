@@ -395,7 +395,7 @@ async function intro() {
   setPony(W() + 110); setBox(px - 6, HEAD); setBolt(W() + 130);
   await walk(mid, 3200, 'carry', true);
   // чуть не уронил
-  $('status').textContent = 'тяжёлая, зараза…';
+  
   frame('strain');
   await tween(1100, k => setBox(mid - 6 + Math.sin(k * 19) * 14, HEAD - 14, Math.sin(k * 19) * 13));
   // ставит
@@ -410,21 +410,21 @@ async function intro() {
   $('crate').animate([{ scale: '1.1 .85' }, { scale: '.96 1.05' }, { scale: '1 1' }], 320);
   await sleep(350);
   frame('stand'); await sleep(300);
-  $('status').textContent = 'уф…';
+  
   await play(['wipe0', 'wipe1'], 230, 3);
   // приходит болт
-  $('status').textContent = 'кто-то идёт…';
+  
   await bwalk(W() - 58, 1500);
   bflip = 1; setBolt(bpx); bframe('stand'); frame('stand');
   $('hint').textContent = 'тап по сцене — следующая реплика';
-  $('status').textContent = 'болт ищет резину';
+  
   chatAbort = false; await runLines(INTRO);
-  $('status').textContent = 'перекур…';
+  
   await ending();
   $('hint').textContent = '';
   bflip = 1; bframe('stand');
   stage.classList.add('idle'); busy = false; acting = false;
-  $('status').textContent = 'пони дев и болт ушли';
+  
   $('hint').textContent = 'пахнет старыми фотографиями… нажми на коробку';
 }
 // выглядывает слева и что-то вытворяет
@@ -494,7 +494,7 @@ async function leave() {
   busy = true;                                      // busy остаётся: по коробке больше не нажать
   while (acting) await sleep(100);
   acting = true;
-  $('status').textContent = 'пони дев забирает коробку';
+  
   const bx = pos.x, stop = bx - 118;
   flip = -1; setPony(-110);
   pony.style.zIndex = 3;
