@@ -100,6 +100,31 @@ button.tag{background:var(--paper);color:var(--ink);border:0;border-radius:3px;p
 #loot{background:none;isolation:isolate}#loot::before{content:'';position:absolute;inset:0;background:#000d;z-index:-1}
 #cards.three .desc{font-size:11px;line-height:1.22}
 @media (max-width:370px){#cards .desc,#cards.three .desc{font-size:9.5px;line-height:1.18}}
+
+/* ===== десктоп: широкий экран (≥900px). Сцена крупнее (масштаб --k считает fit() в скрипте), карточки в ряд, текст крупнее ===== */
+@media (min-width:900px){
+  body{padding-top:22px;display:flex;flex-direction:column;justify-content:center}
+  #logo{width:300px;margin-bottom:10px}
+  h1{font-size:20px;letter-spacing:12px;text-indent:12px;margin-bottom:8px}
+  #status{font-size:14px;min-height:20px}
+  #stage{max-width:560px;height:310px;transform:scale(var(--k,1));transform-origin:50% 0;margin-bottom:calc(310px * (var(--k,1) - 1))}
+  #hint{font-size:19px}
+  #loot{gap:26px;padding:34px 20px 20px}
+  #loot::before{background:#000f}
+  #loot h1{font-size:24px}
+  #cards{--cw:min(380px,24vw,calc((100vh - 270px) * .625));width:calc(var(--cw) * 3 + 64px);max-width:100%;gap:32px}
+  #cards.three{display:flex;align-items:flex-start;margin-top:0}
+  #cards.three .card.prank{position:relative;left:auto;top:auto;width:auto;margin-top:calc(var(--cw) * -.09)}
+  #cards .card{flex:1 1 0;padding:calc(var(--cw) * .025)}
+  #cards .face{padding:calc(var(--cw) * .03) calc(var(--cw) * .03) 0}
+  #cards .kind{font-size:max(10px,calc(var(--cw) * .042));margin-top:calc(var(--cw) * .03)}
+  #cards .name{font-size:max(14px,calc(var(--cw) * .068));margin-top:4px}
+  #cards .desc,#cards.three .desc{font-size:max(11px,calc(var(--cw) * .05));line-height:1.28;margin-top:calc(var(--cw) * .02)}
+  #lootHint{font-size:15px;margin-top:0}
+  button.tag{padding:13px 38px;font-size:16px;cursor:pointer}
+  #wait{font-size:26px!important}
+  #timer{font-size:64px!important;margin-top:18px!important;letter-spacing:6px!important}
+}
 </style>
 </head>
 <body>
@@ -201,14 +226,21 @@ const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#000000'); tg.setBackgroundColor('#000000'); } catch (e) {} }
 const buzz = s => { try { tg.HapticFeedback.impactOccurred(s); } catch (e) {} };
 const rnd = (a, b) => a + Math.random() * (b - a);
+// десктоп: сцена масштабируется под окно (CSS читает --k). kk() — текущий масштаб, нужен, чтобы пыль и дым попадали в нужные места
+const kk = () => stage.getBoundingClientRect().width / stage.offsetWidth || 1;
+function fit() {
+  const k = innerWidth >= 900 ? Math.max(1, Math.min(1.6, innerWidth * .9 / 560, (innerHeight - 200) / 310)) : 1;
+  stage.style.setProperty('--k', k);
+}
+fit(); addEventListener('resize', fit);
 let busy = true;
 
 function dust(n, y) {
-  const r = box.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const r = box.getBoundingClientRect(), s = stage.getBoundingClientRect(), K = kk();
   for (let i = 0; i < n; i++) {
     const m = document.createElement('i'), big = i < n / 4, d = big ? rnd(16, 34) : rnd(2, 4);
     m.className = 'mote' + (big ? ' puff' : '');
-    m.style.cssText = `left:${r.left - s.left + rnd(20, r.width - 20)}px;top:${r.top - s.top + r.height * y}px;width:${d}px;height:${d}px;--dx:${rnd(-70, 70)}px;--dy:${rnd(-110, -10)}px`;
+    m.style.cssText = `left:${(r.left - s.left) / K + rnd(20, r.width / K - 20)}px;top:${(r.top - s.top) / K + r.height / K * y}px;width:${d}px;height:${d}px;--dx:${rnd(-70, 70)}px;--dy:${rnd(-110, -10)}px`;
     m.onanimationend = () => m.remove();
     stage.append(m);
   }
@@ -264,8 +296,8 @@ const bframe = n => {
   bolt.style.backgroundPositionX = BF.indexOf(k) / (BF.length - 1) * 100 + '%';
 };
 function puff() {
-  const r = bolt.getBoundingClientRect(), s = stage.getBoundingClientRect(), m = document.createElement('i'), d = rnd(7, 12);
-  m.style.cssText = `position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,#ddd9,#ddd0);left:${r.left - s.left + (bflip > 0 ? tip[0] : 200 - tip[0]) - d / 2}px;top:${r.top - s.top + tip[1] - d / 2}px;width:${d}px;height:${d}px`;
+  const r = bolt.getBoundingClientRect(), s = stage.getBoundingClientRect(), K = kk(), m = document.createElement('i'), d = rnd(7, 12);
+  m.style.cssText = `position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,#ddd9,#ddd0);left:${(r.left - s.left) / K + (bflip > 0 ? tip[0] : 200 - tip[0]) - d / 2}px;top:${(r.top - s.top) / K + tip[1] - d / 2}px;width:${d}px;height:${d}px`;
   stage.append(m);
   m.animate([{ transform: 'none', opacity: .9 }, { transform: `translate(${rnd(-22, 8)}px,${-rnd(60, 100)}px) scale(3.5)`, opacity: 0 }], 1900).onfinish = () => m.remove();
 }
@@ -565,6 +597,9 @@ function wireCards(three) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) moved = true;
       tilt(e);
     });
+    // мышь: карта наклоняется просто от наведения, без нажатия
+    card.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !start && card.dataset.ready) tilt(e); });
+    card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !start) calm(); });
     const end = () => {
       if (!start) return;
       start = null; card.classList.remove('drag'); calm();
